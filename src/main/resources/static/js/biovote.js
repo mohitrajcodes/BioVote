@@ -153,46 +153,6 @@
       });
     }
 
-    document.addEventListener('submit', function (e) {
-      const form = e.target;
-      if (!(form instanceof HTMLFormElement)) return;
-      syncTimezoneInputs(form);
-      const submitter = e.submitter || null;
-      const confirmMsg =
-        (submitter && submitter.getAttribute('data-confirm')) ||
-        form.getAttribute('data-confirm');
-
-      if (confirmMsg) {
-        if (form.dataset.confirmedOnce === 'true') {
-          delete form.dataset.confirmedOnce;
-        } else {
-          e.preventDefault();
-          if (openConfirmModal(form, submitter, confirmMsg)) {
-            form.dataset.confirmedOnce = 'true';
-            if (typeof form.requestSubmit === 'function') {
-              form.requestSubmit(submitter || undefined);
-            } else {
-              form.submit();
-            }
-          }
-          return;
-        }
-      }
-
-      if (
-        form.method &&
-        form.method.toUpperCase() === 'POST' &&
-        !form.hasAttribute('data-no-loading')
-      ) {
-        const btn = submitter || form.querySelector('button[type="submit"]');
-        Promise.resolve().then(function () {
-          if (e.defaultPrevented || !btn || btn.disabled) return;
-          btn.setAttribute('aria-busy', 'true');
-          btn.disabled = true;
-        });
-      }
-    });
-
     // Convert server UTC instants into browser local datetime-local inputs & capture browser timezone on forms
     function formatLocalDateTimeInput(isoInstant) {
       if (!isoInstant) return '';
@@ -230,6 +190,46 @@
       }
     });
     syncTimezoneInputs(document);
+
+    document.addEventListener('submit', function (e) {
+      const form = e.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      syncTimezoneInputs(form);
+      const submitter = e.submitter || null;
+      const confirmMsg =
+        (submitter && submitter.getAttribute('data-confirm')) ||
+        form.getAttribute('data-confirm');
+
+      if (confirmMsg) {
+        if (form.dataset.confirmedOnce === 'true') {
+          delete form.dataset.confirmedOnce;
+        } else {
+          e.preventDefault();
+          if (openConfirmModal(form, submitter, confirmMsg)) {
+            form.dataset.confirmedOnce = 'true';
+            if (typeof form.requestSubmit === 'function') {
+              form.requestSubmit(submitter || undefined);
+            } else {
+              form.submit();
+            }
+          }
+          return;
+        }
+      }
+
+      if (
+        form.method &&
+        form.method.toUpperCase() === 'POST' &&
+        !form.hasAttribute('data-no-loading')
+      ) {
+        const btn = submitter || form.querySelector('button[type="submit"]');
+        window.setTimeout(function () {
+          if (e.defaultPrevented || !btn || btn.disabled) return;
+          btn.setAttribute('aria-busy', 'true');
+          btn.disabled = true;
+        }, 0);
+      }
+    });
   });
 
   window.addEventListener('pageshow', function () {
