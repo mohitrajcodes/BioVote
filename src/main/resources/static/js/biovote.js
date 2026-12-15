@@ -156,6 +156,7 @@
     document.addEventListener('submit', function (e) {
       const form = e.target;
       if (!(form instanceof HTMLFormElement)) return;
+      syncTimezoneInputs(form);
       const submitter = e.submitter || null;
       const confirmMsg =
         (submitter && submitter.getAttribute('data-confirm')) ||
@@ -191,6 +192,44 @@
         });
       }
     });
+
+    // Convert server UTC instants into browser local datetime-local inputs & capture browser timezone on forms
+    function formatLocalDateTimeInput(isoInstant) {
+      if (!isoInstant) return '';
+      const d = new Date(isoInstant);
+      if (Number.isNaN(d.getTime())) return '';
+      const pad = function (n) { return String(n).padStart(2, '0'); };
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+        'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+
+    function syncTimezoneInputs(root) {
+      let tz = '';
+      try {
+        tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      } catch (ignored) {}
+      const offsetMins = String(-new Date().getTimezoneOffset());
+
+      root.querySelectorAll('input[name="timeZone"]').forEach(function (el) {
+        el.value = tz;
+      });
+      root.querySelectorAll('input[name="utcOffsetMinutes"]').forEach(function (el) {
+        el.value = offsetMins;
+      });
+      root.querySelectorAll('[data-bv-tz-hint]').forEach(function (el) {
+        el.textContent = tz
+          ? 'Times use your local browser timezone (' + tz + ').'
+          : 'Times use your local browser timezone.';
+      });
+    }
+
+    document.querySelectorAll('input[type="datetime-local"][data-utc-instant]').forEach(function (input) {
+      const localVal = formatLocalDateTimeInput(input.getAttribute('data-utc-instant'));
+      if (localVal) {
+        input.value = localVal;
+      }
+    });
+    syncTimezoneInputs(document);
   });
 
   window.addEventListener('pageshow', function () {

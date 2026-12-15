@@ -45,6 +45,8 @@
                         </select>
                     </div>
                 </div>
+                <input type="hidden" name="timeZone" value="">
+                <input type="hidden" name="utcOffsetMinutes" value="">
                 <div class="bv-grid-2">
                     <div class="bv-form-group">
                         <label class="bv-label" for="startTime">Start Time</label>
@@ -55,6 +57,7 @@
                         <input class="bv-input" id="endTime" name="endTime" type="datetime-local" required>
                     </div>
                 </div>
+                <p data-bv-tz-hint style="font-size:0.78rem;color:var(--bv-muted);margin:-0.35rem 0 0.9rem;"></p>
                 <div class="bv-form-group">
                     <label class="bv-label" for="description">Description</label>
                     <textarea class="bv-textarea" id="description" name="description" rows="2"></textarea>

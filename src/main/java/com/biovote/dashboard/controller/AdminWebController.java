@@ -41,7 +41,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 
 @Controller
@@ -308,12 +311,14 @@ public class AdminWebController {
             @RequestParam ElectionCategory category,
             @RequestParam String startTime,
             @RequestParam String endTime,
+            @RequestParam(required = false) String timeZone,
+            @RequestParam(required = false) Integer utcOffsetMinutes,
             @RequestParam(required = false) ResultVisibility resultVisibility,
             RedirectAttributes redirectAttributes
     ) {
         try {
-            Instant start = parseLocalDateTime(startTime);
-            Instant end = parseLocalDateTime(endTime);
+            Instant start = parseLocalDateTime(startTime, timeZone, utcOffsetMinutes);
+            Instant end = parseLocalDateTime(endTime, timeZone, utcOffsetMinutes);
             var created = electionService.createElection(
                     new ElectionCreateRequest(organizationId, title, description, category, start, end, resultVisibility),
                     actor
@@ -525,6 +530,8 @@ public class AdminWebController {
                                  @RequestParam ElectionCategory category,
                                  @RequestParam String startTime,
                                  @RequestParam String endTime,
+                                 @RequestParam(required = false) String timeZone,
+                                 @RequestParam(required = false) Integer utcOffsetMinutes,
                                  @RequestParam(required = false) ResultVisibility resultVisibility,
                                  @AuthenticationPrincipal BioVoteUserPrincipal actor,
                                  RedirectAttributes redirectAttributes) {
@@ -532,7 +539,9 @@ public class AdminWebController {
             electionService.updateElection(
                     id,
                     new ElectionUpdateRequest(title, description, category,
-                            parseLocalDateTime(startTime), parseLocalDateTime(endTime), resultVisibility),
+                            parseLocalDateTime(startTime, timeZone, utcOffsetMinutes),
+                            parseLocalDateTime(endTime, timeZone, utcOffsetMinutes),
+                            resultVisibility),
                     actor
             );
             redirectAttributes.addFlashAttribute("successMessage", "Election details updated.");
@@ -697,7 +706,26 @@ public class AdminWebController {
         return "admin/audit-logs";
     }
 
-    private Instant parseLocalDateTime(String input) {
-        return LocalDateTime.parse(input.trim()).atZone(ZoneId.systemDefault()).toInstant();
+    static Instant parseLocalDateTime(String input, String timeZone, Integer utcOffsetMinutes) {
+        String trimmed = input == null ? "" : input.trim();
+        try {
+            return OffsetDateTime.parse(trimmed).toInstant();
+        } catch (DateTimeParseException ignored) {
+        }
+        ZoneId zone = resolveClientZone(timeZone, utcOffsetMinutes);
+        return LocalDateTime.parse(trimmed).atZone(zone).toInstant();
+    }
+
+    private static ZoneId resolveClientZone(String timeZone, Integer utcOffsetMinutes) {
+        if (timeZone != null && !timeZone.isBlank()) {
+            try {
+                return ZoneId.of(timeZone.trim());
+            } catch (Exception ignored) {
+            }
+        }
+        if (utcOffsetMinutes != null && utcOffsetMinutes >= -1080 && utcOffsetMinutes <= 1080) {
+            return ZoneOffset.ofTotalSeconds(utcOffsetMinutes * 60);
+        }
+        return ZoneId.systemDefault();
     }
 }

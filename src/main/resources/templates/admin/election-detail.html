@@ -90,20 +90,25 @@
                         </select>
                     </div>
                 </div>
+                <input type="hidden" name="timeZone" value="">
+                <input type="hidden" name="utcOffsetMinutes" value="">
                 <div class="bv-grid-2">
                     <div class="bv-form-group">
                         <label class="bv-label">Start Time</label>
                         <input class="bv-input" name="startTime" type="datetime-local"
+                               th:attr="data-utc-instant=${election.startTime}"
                                th:value="${#temporals.format(election.startTime.atZone(T(java.time.ZoneId).systemDefault()), 'yyyy-MM-dd''T''HH:mm')}"
                                th:disabled="${!election.status.isEditable()}" required>
                     </div>
                     <div class="bv-form-group">
                         <label class="bv-label">End Time</label>
                         <input class="bv-input" name="endTime" type="datetime-local"
+                               th:attr="data-utc-instant=${election.endTime}"
                                th:value="${#temporals.format(election.endTime.atZone(T(java.time.ZoneId).systemDefault()), 'yyyy-MM-dd''T''HH:mm')}"
                                th:disabled="${!election.status.isEditable()}" required>
                     </div>
                 </div>
+                <p data-bv-tz-hint style="font-size:0.78rem;color:var(--bv-muted);margin:-0.35rem 0 0.8rem;"></p>
                 <div class="bv-form-group">
                     <label class="bv-label">Description</label>
                     <textarea class="bv-textarea" name="description" rows="2" th:text="${election.description}" th:disabled="${!election.status.isEditable()}"></textarea>
