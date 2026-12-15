@@ -167,6 +167,9 @@ public class BioVoteProperties {
 
     public static class Seed {
         private boolean enabled = false;
+        private String superAdminName = "Platform Super Administrator";
+        private String superAdminEmail = "superadmin@biovote.edu";
+        private String superAdminPassword;
 
         public boolean isEnabled() {
             return enabled;
@@ -174,6 +177,30 @@ public class BioVoteProperties {
 
         public void setEnabled(boolean enabled) {
             this.enabled = enabled;
+        }
+
+        public String getSuperAdminName() {
+            return superAdminName;
+        }
+
+        public void setSuperAdminName(String superAdminName) {
+            this.superAdminName = superAdminName;
+        }
+
+        public String getSuperAdminEmail() {
+            return superAdminEmail;
+        }
+
+        public void setSuperAdminEmail(String superAdminEmail) {
+            this.superAdminEmail = superAdminEmail;
+        }
+
+        public String getSuperAdminPassword() {
+            return superAdminPassword;
+        }
+
+        public void setSuperAdminPassword(String superAdminPassword) {
+            this.superAdminPassword = superAdminPassword;
         }
     }
 

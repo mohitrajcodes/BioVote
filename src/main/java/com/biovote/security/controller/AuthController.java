@@ -2,6 +2,7 @@ package com.biovote.security.controller;
 
 import com.biovote.common.response.ApiResponse;
 import com.biovote.security.dto.AuthUserResponse;
+import com.biovote.security.dto.ChangePasswordRequest;
 import com.biovote.security.dto.LoginRequest;
 import com.biovote.security.dto.RegisterRequest;
 import com.biovote.security.service.AuthService;
@@ -60,5 +61,16 @@ public class AuthController {
     @GetMapping("/me")
     public ApiResponse<AuthUserResponse> currentUser(@AuthenticationPrincipal BioVoteUserPrincipal principal) {
         return ApiResponse.ok(authService.toAuthUserResponse(principal));
+    }
+
+    @PostMapping("/change-password")
+    public ApiResponse<Void> changePassword(
+            @AuthenticationPrincipal BioVoteUserPrincipal principal,
+            @Valid @RequestBody ChangePasswordRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse
+    ) {
+        authService.changePassword(principal, request, httpRequest, httpResponse);
+        return ApiResponse.ok("Password updated successfully", null);
     }
 }

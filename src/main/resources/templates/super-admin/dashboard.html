@@ -12,7 +12,10 @@
             <h1 class="bv-page-title">Platform Super Administration</h1>
             <p class="bv-page-subtitle">Review organization onboarding applications, manage organizations, and oversee platform settings.</p>
         </div>
-        <a th:href="@{/admin}" class="bv-btn bv-btn-outline">Platform Oversight Console</a>
+        <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+            <a th:href="@{/account/password}" class="bv-btn bv-btn-outline">Change Admin Password</a>
+            <a th:href="@{/admin}" class="bv-btn bv-btn-outline">Platform Oversight Console</a>
+        </div>
     </div>
 
     <div class="bv-grid-4">

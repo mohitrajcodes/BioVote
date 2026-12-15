@@ -4,6 +4,8 @@ import com.biovote.audit.entity.AuditOutcome;
 import com.biovote.audit.service.AuditService;
 import com.biovote.common.exception.BusinessRuleException;
 import com.biovote.common.exception.DuplicateResourceException;
+import com.biovote.common.exception.ResourceNotFoundException;
+import com.biovote.common.exception.UnauthorizedOperationException;
 import com.biovote.identity.entity.AccountStatus;
 import com.biovote.identity.entity.Role;
 import com.biovote.identity.entity.User;
@@ -15,6 +17,7 @@ import com.biovote.organization.entity.OrganizationStatus;
 import com.biovote.organization.repository.OrganizationMembershipRepository;
 import com.biovote.organization.service.OrganizationService;
 import com.biovote.security.dto.AuthUserResponse;
+import com.biovote.security.dto.ChangePasswordRequest;
 import com.biovote.security.dto.LoginRequest;
 import com.biovote.security.dto.RegisterRequest;
 import com.biovote.voter.entity.VerificationStatus;
@@ -147,6 +150,81 @@ public class AuthService {
 
         BioVoteUserPrincipal principal = (BioVoteUserPrincipal) authentication.getPrincipal();
         return toAuthUserResponse(principal);
+    }
+
+    @Transactional
+    public void changePassword(
+            BioVoteUserPrincipal principal,
+            ChangePasswordRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse
+    ) {
+        if (principal == null) {
+            throw new UnauthorizedOperationException("Authentication is required to change your password");
+        }
+
+        User user = userRepository.findById(principal.getUserId())
+                .orElseThrow(() -> new ResourceNotFoundException("Authenticated user account was not found"));
+
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            auditService.recordDetached(
+                    user.getId(),
+                    principal.getOrganizationId(),
+                    user.getEmail(),
+                    "PASSWORD_CHANGE_FAILED",
+                    "USER",
+                    String.valueOf(user.getId()),
+                    AuditOutcome.FAILURE,
+                    "reason=invalid_current_password"
+            );
+            throw new BusinessRuleException("Current password is incorrect", "INVALID_CURRENT_PASSWORD");
+        }
+
+        if (!request.newPassword().equals(request.confirmPassword())) {
+            throw new BusinessRuleException("New password and confirm password do not match", "PASSWORD_MISMATCH");
+        }
+
+        if (request.currentPassword().equals(request.newPassword())) {
+            throw new BusinessRuleException("New password must be different from your current password", "PASSWORD_UNCHANGED");
+        }
+
+        String updatedHash = passwordEncoder.encode(request.newPassword());
+        user.setPasswordHash(updatedHash);
+        userRepository.save(user);
+
+        if (httpRequest != null && httpResponse != null) {
+            BioVoteUserPrincipal refreshedPrincipal = new BioVoteUserPrincipal(
+                    principal.getUserId(),
+                    principal.getFullName(),
+                    principal.getUsername(),
+                    updatedHash,
+                    principal.getRole(),
+                    principal.getAccountStatus(),
+                    principal.getOrganizationId(),
+                    principal.getOrganizationName(),
+                    principal.getMemberIdentifier()
+            );
+            UsernamePasswordAuthenticationToken refreshedAuth = new UsernamePasswordAuthenticationToken(
+                    refreshedPrincipal,
+                    null,
+                    refreshedPrincipal.getAuthorities()
+            );
+            SecurityContext context = SecurityContextHolder.createEmptyContext();
+            context.setAuthentication(refreshedAuth);
+            SecurityContextHolder.setContext(context);
+            securityContextRepository.saveContext(context, httpRequest, httpResponse);
+        }
+
+        auditService.record(
+                user.getId(),
+                principal.getOrganizationId(),
+                user.getEmail(),
+                "PASSWORD_CHANGED",
+                "USER",
+                String.valueOf(user.getId()),
+                AuditOutcome.SUCCESS,
+                "role=" + user.getRole().name()
+        );
     }
 
     @Transactional(readOnly = true)

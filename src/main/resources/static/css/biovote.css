@@ -307,6 +307,13 @@ a:hover {
   white-space: nowrap;
 }
 
+a.bv-nav-user-pill:hover {
+  color: var(--color-surface-card);
+  border-color: var(--color-champagne);
+  background: rgba(34, 38, 34, 0.52);
+  text-decoration: none;
+}
+
 .bv-status-dot-verified {
   width: 7px;
   height: 7px;

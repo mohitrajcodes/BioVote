@@ -73,6 +73,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     private int resolveLimit(String path) {
         if (path.equals("/login") || path.equals("/register") || path.equals("/register-organization")
+                || path.equals("/account/password")
                 || path.startsWith("/api/v1/auth/") || path.equals("/api/v1/organization-applications")) {
             return properties.getRateLimit().getAuthRequestsPerMinute();
         }

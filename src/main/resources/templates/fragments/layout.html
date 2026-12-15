@@ -49,10 +49,10 @@
                     <a class="bv-btn bv-btn-emerald bv-btn-sm" th:href="@{/register}">Voter Sign Up</a>
                 </span>
                 <span sec:authorize="isAuthenticated()" class="bv-nav-auth-group">
-                    <span class="bv-nav-user-pill">
+                    <a class="bv-nav-user-pill" th:href="@{/account/password}" title="Account &amp; Password Settings">
                         <span class="bv-status-dot-verified" aria-hidden="true"></span>
                         <span sec:authentication="name">user</span>
-                    </span>
+                    </a>
                     <form th:action="@{/logout}" method="post" style="margin:0;">
                         <button type="submit" class="bv-btn bv-btn-outline-light bv-btn-sm">Sign Out</button>
                     </form>

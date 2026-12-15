@@ -61,6 +61,8 @@ biovote:
     biometric-requests-per-minute: 30
   seed:
     enabled: ${BIOVOTE_SEED_DEMO_DATA:false}
+    super-admin-email: ${BIOVOTE_SUPER_ADMIN_EMAIL:superadmin@biovote.edu}
+    super-admin-password: ${BIOVOTE_SUPER_ADMIN_PASSWORD:}
   storage:
     org-documents-dir: ${BIOVOTE_UPLOAD_DIR:./data/org-documents}
     max-document-bytes: 5242880

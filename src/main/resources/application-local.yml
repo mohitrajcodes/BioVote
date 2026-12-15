@@ -2,6 +2,10 @@ spring:
   thymeleaf:
     cache: false
 
+biovote:
+  seed:
+    super-admin-password: ${BIOVOTE_SUPER_ADMIN_PASSWORD:SuperAdmin@2026}
+
 logging:
   level:
     com.biovote: DEBUG

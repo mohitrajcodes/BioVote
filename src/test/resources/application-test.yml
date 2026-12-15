@@ -9,6 +9,7 @@ spring:
 biovote:
   seed:
     enabled: false
+    super-admin-password: ${BIOVOTE_SUPER_ADMIN_PASSWORD:SuperAdmin@2026}
   rate-limit:
     auth-requests-per-minute: 500
     biometric-requests-per-minute: 500

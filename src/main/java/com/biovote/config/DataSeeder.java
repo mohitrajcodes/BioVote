@@ -44,10 +44,18 @@ public class DataSeeder implements CommandLineRunner {
             return;
         }
 
+        String rawPassword = properties.getSeed().getSuperAdminPassword();
+        if (rawPassword == null || rawPassword.isBlank()) {
+            log.warn("Super Admin bootstrap skipped: biovote.seed.super-admin-password (BIOVOTE_SUPER_ADMIN_PASSWORD) is not configured.");
+            return;
+        }
+
+        String name = properties.getSeed().getSuperAdminName();
+        String email = properties.getSeed().getSuperAdminEmail();
         userRepository.save(new User(
-                "Platform Super Administrator",
-                "superadmin@biovote.edu",
-                passwordEncoder.encode("SuperAdmin@2026"),
+                name != null && !name.isBlank() ? name.trim() : "Platform Super Administrator",
+                email != null && !email.isBlank() ? email.trim().toLowerCase() : "superadmin@biovote.edu",
+                passwordEncoder.encode(rawPassword),
                 null,
                 Role.SUPER_ADMIN,
                 AccountStatus.ACTIVE
