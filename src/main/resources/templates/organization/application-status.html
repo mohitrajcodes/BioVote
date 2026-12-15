@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Application Status')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<main class="bv-container-narrow">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="bv-page-header">
+        <div>
+            <h1 class="bv-page-title" th:text="${app.organizationName}">Organization Name</h1>
+            <p class="bv-page-subtitle">
+                Reference: <code th:text="${app.applicationReference}">APP-2026</code> ·
+                <span th:text="${app.organizationTypeDisplay}">Type</span>
+            </p>
+        </div>
+        <div style="display:flex;gap:0.5rem;align-items:center;">
+            <span class="bv-badge"
+                  th:classappend="${app.status.name() == 'APPROVED'} ? 'bv-badge-success' : (${app.status.name() == 'REJECTED' or app.status.name() == 'WITHDRAWN'} ? 'bv-badge-danger' : (${app.status.name() == 'NEEDS_MORE_INFORMATION'} ? 'bv-badge-warning' : 'bv-badge-info'))"
+                  th:text="${app.status}">PENDING</span>
+            <a th:href="@{/org-applications/my}" class="bv-btn bv-btn-outline bv-btn-sm">All Applications</a>
+        </div>
+    </div>
+
+    <div th:if="${app.status.name() == 'APPROVED'}" class="bv-alert bv-alert-success">
+        <strong>Approved!</strong> Your organization (ID #<span th:text="${app.approvedOrganizationId}">1</span>) is now active and your account has been promoted to Organization Admin.
+        Sign out and sign back in (or refresh your session) to open your Organization Admin dashboard.
+    </div>
+
+    <div th:if="${app.status.name() == 'NEEDS_MORE_INFORMATION'}" class="bv-alert bv-alert-warning">
+        <strong>Additional Information Requested by Reviewer:</strong>
+        <div style="margin-top:0.35rem;" th:text="${app.requestedInfoDetails}">Details</div>
+    </div>
+
+    <div th:if="${app.status.name() == 'REJECTED'}" class="bv-alert bv-alert-danger">
+        <strong>Application Rejected:</strong>
+        <span th:text="${app.rejectionReason}">Reason</span>
+    </div>
+
+    <div class="bv-card">
+        <div class="bv-card-header">
+            <h2 class="bv-card-title">Submitted Details</h2>
+        </div>
+        <div class="bv-kv-grid">
+            <div class="bv-kv-tile"><span class="bv-kv-tile-label">Official Email</span><span class="bv-kv-tile-value" th:text="${app.officialEmail}">email</span></div>
+            <div class="bv-kv-tile"><span class="bv-kv-tile-label">Official Phone</span><span class="bv-kv-tile-value" th:text="${app.officialPhone}">phone</span></div>
+            <div class="bv-kv-tile"><span class="bv-kv-tile-label">Registration ID</span><span class="bv-kv-tile-value" th:text="${app.registrationIdentifier != null ? app.registrationIdentifier : '-'}">-</span></div>
+            <div class="bv-kv-tile"><span class="bv-kv-tile-label">Website</span><span class="bv-kv-tile-value" th:text="${app.officialWebsite != null ? app.officialWebsite : '-'}">-</span></div>
+            <div class="bv-kv-tile"><span class="bv-kv-tile-label">Location</span><span class="bv-kv-tile-value" th:text="${app.city + ', ' + app.state + ', ' + app.country}">Loc</span></div>
+            <div class="bv-kv-tile"><span class="bv-kv-tile-label">Address</span><span class="bv-kv-tile-value" th:text="${app.address}">Address</span></div>
+            <div class="bv-kv-tile"><span class="bv-kv-tile-label">Representative</span><span class="bv-kv-tile-value" th:text="${app.representativeName + ' (' + app.representativeDesignation + ')'}">Rep</span></div>
+            <div class="bv-kv-tile"><span class="bv-kv-tile-label">Representative Email</span><span class="bv-kv-tile-value" th:text="${app.representativeEmail}">rep@org</span></div>
+        </div>
+        <div style="margin-top:0.85rem;font-size:0.9rem;">
+            <strong>Authorization Explanation</strong>
+            <div class="bv-prose-box" th:text="${app.authorizationExplanation}">Explanation</div>
+        </div>
+    </div>
+
+    <div class="bv-card">
+        <div class="bv-card-header">
+            <h2 class="bv-card-title">Uploaded Supporting Documents</h2>
+        </div>
+        <div class="bv-table-wrap">
+            <table class="bv-table">
+                <thead>
+                <tr>
+                    <th>Document Type</th>
+                    <th>Filename</th>
+                    <th>Size</th>
+                    <th>Download</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="doc : ${app.documents}">
+                    <td th:text="${doc.documentTypeDisplay}">Type</td>
+                    <td th:text="${doc.originalFilename}">file.pdf</td>
+                    <td th:text="${(doc.fileSize / 1024) + ' KB'}">10 KB</td>
+                    <td>
+                        <a class="bv-btn bv-btn-outline bv-btn-sm"
+                           th:href="@{/api/v1/organization-applications/{aid}/documents/{did}(aid=${app.id},did=${doc.id})}">Download</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="bv-card" th:if="${!app.status.finalized}">
+        <div class="bv-card-header">
+            <h2 class="bv-card-title">Submit Follow-Up Information or Additional Documents</h2>
+        </div>
+        <form th:action="@{/org-applications/my/{id}/respond(id=${app.id})}" method="post" enctype="multipart/form-data">
+            <div class="bv-form-group">
+                <label class="bv-label">Response / Clarification Notes</label>
+                <textarea class="bv-textarea" name="notes" rows="3" placeholder="Respond to reviewer questions..."></textarea>
+            </div>
+            <div class="bv-grid-2">
+                <div class="bv-form-group">
+                    <label class="bv-label">Document Type</label>
+                    <select class="bv-select" name="documentTypes">
+                        <option th:each="dt : ${documentTypes}" th:value="${dt}" th:text="${dt.displayName}"></option>
+                    </select>
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label">Attach Additional Document</label>
+                    <input class="bv-input" name="files" type="file" accept=".pdf,.png,.jpg,.jpeg">
+                </div>
+            </div>
+            <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+                <button type="submit" class="bv-btn bv-btn-primary">Send Follow-Up</button>
+            </div>
+        </form>
+        <form th:action="@{/org-applications/my/{id}/withdraw(id=${app.id})}" method="post" style="margin-top:0.85rem;"
+              data-confirm="Are you sure you want to withdraw this organization application?">
+            <button type="submit" class="bv-btn bv-btn-danger bv-btn-sm">Withdraw Application</button>
+        </form>
+    </div>
+
+    <div class="bv-card">
+        <div class="bv-card-header">
+            <h2 class="bv-card-title">Status Change &amp; Review History</h2>
+        </div>
+        <div class="bv-table-wrap">
+            <table class="bv-table">
+                <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Transition</th>
+                    <th>Notes</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="rev : ${app.reviews}">
+                    <td style="white-space:nowrap;font-size:0.82rem;" th:text="${#temporals.format(rev.createdAt, 'yyyy-MM-dd HH:mm')}">time</td>
+                    <td><span th:text="${rev.previousStatus != null ? rev.previousStatus : 'NEW'}">NEW</span> &rarr; <strong th:text="${rev.newStatus}">PENDING</strong></td>
+                    <td style="font-size:0.86rem;" th:text="${rev.notes}">notes</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

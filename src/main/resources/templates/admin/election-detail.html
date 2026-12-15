@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Election Configuration')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<main class="bv-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="bv-page-header">
+        <div>
+            <h1 class="bv-page-title" th:text="${election.title}">Election Title</h1>
+            <p class="bv-page-subtitle">
+                <span th:text="${election.organizationName}">Org</span> ·
+                <span th:text="${election.categoryDisplayName}">Category</span> ·
+                <span class="bv-badge"
+                      th:classappend="${election.status.name() == 'OPEN'} ? 'bv-badge-success' : (${election.status.name() == 'RESULTS_PUBLISHED'} ? 'bv-badge-info' : 'bv-badge-warning')"
+                      th:text="${election.status}">DRAFT</span>
+            </p>
+        </div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <a th:href="@{/admin/elections}" class="bv-btn bv-btn-outline bv-btn-sm">All Elections</a>
+            <a th:if="${election.status.name() == 'CLOSED' or election.status.name() == 'RESULTS_PUBLISHED'}"
+               th:href="@{/results/{id}(id=${election.id})}" class="bv-btn bv-btn-primary">View Results</a>
+        </div>
+    </div>
+
+    <!-- Lifecycle Controls -->
+    <div class="bv-card bv-card-navy-accent">
+        <div class="bv-card-header">
+            <h2 class="bv-card-title">Election Lifecycle &amp; Turnout</h2>
+            <span style="font-size:0.88rem;color:var(--bv-slate);">
+                Participation: <strong th:text="${election.votesCastCount}">0</strong> / <strong th:text="${election.eligibleVoterCount}">0</strong> eligible voters
+            </span>
+        </div>
+
+        <div style="display:flex;gap:0.65rem;flex-wrap:wrap;align-items:center;">
+            <form th:if="${election.status.name() == 'DRAFT'}"
+                  th:action="@{/admin/elections/{id}/schedule(id=${election.id})}" method="post">
+                <button type="submit" class="bv-btn bv-btn-amber">Mark as Scheduled</button>
+            </form>
+            <form th:if="${election.status.isEditable()}"
+                  th:action="@{/admin/elections/{id}/open(id=${election.id})}" method="post"
+                  data-confirm="Open this election now? Configuration, candidates, and eligibility will become immutable.">
+                <button type="submit" class="bv-btn bv-btn-emerald">Open Election for Voting</button>
+            </form>
+            <form th:if="${election.status.isEditable()}"
+                  th:action="@{/admin/elections/{id}/cancel(id=${election.id})}" method="post"
+                  data-confirm="Cancel this election?">
+                <button type="submit" class="bv-btn bv-btn-danger">Cancel Election</button>
+            </form>
+            <form th:if="${election.status.name() == 'OPEN'}"
+                  th:action="@{/admin/elections/{id}/close(id=${election.id})}" method="post"
+                  data-confirm="Close this election? No further ballots will be accepted and it cannot be reopened.">
+                <button type="submit" class="bv-btn bv-btn-danger">Close Election</button>
+            </form>
+            <form th:if="${election.status.name() == 'CLOSED'}"
+                  th:action="@{/admin/elections/{id}/publish(id=${election.id})}" method="post"
+                  data-confirm="Publish official election results publicly?">
+                <button type="submit" class="bv-btn bv-btn-primary">Publish Results</button>
+            </form>
+            <span th:if="${!election.status.isEditable()}" style="font-size:0.86rem;color:var(--bv-muted);">
+                Configuration is locked because this election is no longer in DRAFT/SCHEDULED status.
+            </span>
+        </div>
+    </div>
+
+    <div class="bv-grid-2">
+        <!-- Edit Election (Pre-opening only) -->
+        <div class="bv-card">
+            <div class="bv-card-header">
+                <h2 class="bv-card-title">Election Details</h2>
+            </div>
+            <form th:action="@{/admin/elections/{id}/update(id=${election.id})}" method="post">
+                <div class="bv-form-group">
+                    <label class="bv-label">Title</label>
+                    <input class="bv-input" name="title" th:value="${election.title}" th:disabled="${!election.status.isEditable()}" required>
+                </div>
+                <div class="bv-grid-2">
+                    <div class="bv-form-group">
+                        <label class="bv-label">Category</label>
+                        <select class="bv-select" name="category" th:disabled="${!election.status.isEditable()}">
+                            <option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat.displayName}" th:selected="${cat == election.category}"></option>
+                        </select>
+                    </div>
+                    <div class="bv-form-group">
+                        <label class="bv-label">Result Visibility Policy</label>
+                        <select class="bv-select" name="resultVisibility" th:disabled="${!election.status.isEditable()}">
+                            <option th:each="v : ${visibilities}" th:value="${v}" th:text="${v.name()}" th:selected="${v == election.resultVisibility}"></option>
+                        </select>
+                    </div>
+                </div>
+                <div class="bv-grid-2">
+                    <div class="bv-form-group">
+                        <label class="bv-label">Start Time</label>
+                        <input class="bv-input" name="startTime" type="datetime-local"
+                               th:value="${#temporals.format(election.startTime.atZone(T(java.time.ZoneId).systemDefault()), 'yyyy-MM-dd''T''HH:mm')}"
+                               th:disabled="${!election.status.isEditable()}" required>
+                    </div>
+                    <div class="bv-form-group">
+                        <label class="bv-label">End Time</label>
+                        <input class="bv-input" name="endTime" type="datetime-local"
+                               th:value="${#temporals.format(election.endTime.atZone(T(java.time.ZoneId).systemDefault()), 'yyyy-MM-dd''T''HH:mm')}"
+                               th:disabled="${!election.status.isEditable()}" required>
+                    </div>
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label">Description</label>
+                    <textarea class="bv-textarea" name="description" rows="2" th:text="${election.description}" th:disabled="${!election.status.isEditable()}"></textarea>
+                </div>
+                <button th:if="${election.status.isEditable()}" type="submit" class="bv-btn bv-btn-primary bv-btn-sm">Save Changes</button>
+            </form>
+        </div>
+
+        <!-- Candidate Management -->
+        <div class="bv-card">
+            <div class="bv-card-header">
+                <h2 class="bv-card-title" th:text="'Candidates (' + ${#lists.size(election.candidates)} + ')'">Candidates</h2>
+            </div>
+
+            <div class="bv-table-wrap" style="margin-bottom:1rem;">
+                <table class="bv-table">
+                    <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>ID / Dept</th>
+                        <th th:if="${election.status.isEditable()}">Action</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(election.candidates)}">
+                        <td colspan="3" style="color:var(--bv-muted);">No candidates added yet (minimum 2 required).</td>
+                    </tr>
+                    <tr th:each="c : ${election.candidates}">
+                        <td>
+                            <strong th:text="${c.name}">Name</strong>
+                            <div style="font-size:0.8rem;color:var(--bv-muted);" th:text="${c.manifesto}">Manifesto</div>
+                        </td>
+                        <td>
+                            <span th:text="${c.memberIdentifier != null ? c.memberIdentifier : '-'}">-</span>
+                            <div style="font-size:0.8rem;color:var(--bv-muted);" th:text="${c.department}">Dept</div>
+                        </td>
+                        <td th:if="${election.status.isEditable()}">
+                            <form th:action="@{/admin/elections/{id}/candidates/{cid}/remove(id=${election.id},cid=${c.id})}" method="post"
+                                  data-confirm="Remove this candidate?">
+                                <button type="submit" class="bv-btn bv-btn-danger bv-btn-sm">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <form th:if="${election.status.isEditable()}"
+                  th:action="@{/admin/elections/{id}/candidates(id=${election.id})}" method="post"
+                  style="margin-top:0.5rem;">
+                <h3 style="font-size:0.95rem;margin:0 0 0.6rem;color:var(--bv-navy);">Add Candidate</h3>
+                <div class="bv-grid-2">
+                    <div class="bv-form-group">
+                        <input class="bv-input" name="name" placeholder="Candidate Full Name" required>
+                    </div>
+                    <div class="bv-form-group">
+                        <input class="bv-input" name="memberIdentifier" placeholder="Member ID (optional)">
+                    </div>
+                </div>
+                <div class="bv-form-group">
+                    <input class="bv-input" name="department" placeholder="Department / Class">
+                </div>
+                <div class="bv-form-group">
+                    <textarea class="bv-textarea" name="manifesto" rows="2" placeholder="Short manifesto or platform statement"></textarea>
+                </div>
+                <button type="submit" class="bv-btn bv-btn-primary bv-btn-sm">Add Candidate</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Voter Eligibility Management -->
+    <div class="bv-card">
+        <div class="bv-card-header">
+            <h2 class="bv-card-title" th:text="'Eligible Voters (' + ${#lists.size(eligibilityList)} + ')'">Eligible Voters</h2>
+            <span style="font-size:0.82rem;color:var(--bv-muted);">Shows participation status only; ballot selections remain strictly confidential.</span>
+        </div>
+
+        <div th:if="${election.status.isEditable() and !#lists.isEmpty(unassignedVoters)}"
+             style="margin-bottom:1.25rem;padding:1rem;background:var(--bv-surface-alt);border:1px solid var(--bv-border);border-radius:6px;">
+            <form th:action="@{/admin/elections/{id}/eligibility(id=${election.id})}" method="post">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.65rem;flex-wrap:wrap;gap:0.5rem;">
+                    <strong>Assign Verified Voters to This Election</strong>
+                    <button type="submit" class="bv-btn bv-btn-emerald bv-btn-sm">Assign Selected Voters</button>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:0.45rem;max-height:200px;overflow-y:auto;">
+                    <label th:each="uv : ${unassignedVoters}" style="display:flex;align-items:center;gap:0.45rem;font-size:0.86rem;">
+                        <input type="checkbox" name="voterIds" th:value="${uv.voterId}">
+                        <span th:text="${uv.memberIdentifier} + ' — ' + ${uv.fullName} + ' (' + ${uv.department} + ')'">Voter</span>
+                    </label>
+                </div>
+            </form>
+        </div>
+
+        <div class="bv-table-wrap">
+            <table class="bv-table">
+                <thead>
+                <tr>
+                    <th>Member ID</th>
+                    <th>Voter Name</th>
+                    <th>Department</th>
+                    <th>Entitlement Status</th>
+                    <th th:if="${election.status.isEditable()}">Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(eligibilityList)}">
+                    <td colspan="5" style="color:var(--bv-muted);">No eligible voters assigned yet.</td>
+                </tr>
+                <tr th:each="el : ${eligibilityList}">
+                    <td th:text="${el.memberIdentifier}">ID</td>
+                    <td th:text="${el.fullName}">Name</td>
+                    <td th:text="${el.department}">Dept</td>
+                    <td>
+                        <span class="bv-badge"
+                              th:classappend="${el.entitlementStatus.name() == 'CONSUMED'} ? 'bv-badge-info' : 'bv-badge-success'"
+                              th:text="${el.entitlementStatus}">AVAILABLE</span>
+                    </td>
+                    <td th:if="${election.status.isEditable()}">
+                        <form th:action="@{/admin/elections/{id}/eligibility/{vid}/remove(id=${election.id},vid=${el.voterId})}" method="post">
+                            <button type="submit" class="bv-btn bv-btn-danger bv-btn-sm">Remove</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Polling Stations & Officer Assignment -->
+    <div class="bv-card bv-card-blue">
+        <div class="bv-card-header">
+            <h2 class="bv-card-title" th:text="'Polling Stations &amp; Officer Assignment (' + ${#lists.size(pollingStations)} + ')'">Polling Stations</h2>
+            <span style="font-size:0.82rem;color:var(--bv-muted);">Each station requires a distinct Polling Officer within this election.</span>
+        </div>
+
+        <div class="bv-table-wrap" style="margin-bottom:1.15rem;">
+            <table class="bv-table">
+                <thead>
+                <tr>
+                    <th>Station</th>
+                    <th>Assigned Polling Officer</th>
+                    <th>Assigned / Voted / Pending</th>
+                    <th>Status</th>
+                    <th>Manage</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(pollingStations)}">
+                    <td colspan="5" style="color:var(--bv-muted);">No polling stations configured for this election yet.</td>
+                </tr>
+                <tr th:each="ps : ${pollingStations}">
+                    <td>
+                        <strong th:text="${ps.stationCode}">PS-01</strong> — <span th:text="${ps.stationName}">Main Hall Booth</span>
+                        <div style="font-size:0.78rem;color:var(--bv-muted);"
+                             th:if="${ps.location != null and !ps.location.isBlank()}"
+                             th:text="${ps.location}">Location</div>
+                    </td>
+                    <td>
+                        <div th:if="${ps.officerAssigned}">
+                            <strong th:text="${ps.assignedOfficerName}">Officer</strong>
+                            <span style="font-size:0.8rem;color:var(--bv-muted);"
+                                  th:if="${ps.assignedOfficerMemberId != null}"
+                                  th:text="'(' + ${ps.assignedOfficerMemberId} + ')'">(PO-01)</span>
+                            <div style="font-size:0.78rem;color:var(--bv-muted);" th:text="${ps.assignedOfficerEmail}">officer@org.edu</div>
+                        </div>
+                        <div th:if="${!ps.officerAssigned}">
+                            <span class="bv-badge bv-badge-warning">Requires Officer Assignment</span>
+                        </div>
+                        <form th:if="${election.status.name() != 'CLOSED' and election.status.name() != 'RESULTS_PUBLISHED' and election.status.name() != 'CANCELLED' and !#lists.isEmpty(orgOfficers)}"
+                              th:action="@{/admin/elections/{id}/polling-stations/{sid}/officer(id=${election.id},sid=${ps.id})}"
+                              method="post"
+                              style="display:flex;gap:0.35rem;margin-top:0.4rem;align-items:center;flex-wrap:wrap;">
+                            <select class="bv-select" name="assignedOfficerId" style="width:auto;min-width:190px;padding:0.25rem 0.45rem;font-size:0.8rem;" required>
+                                <option value="">-- Assign Officer --</option>
+                                <option th:each="po : ${orgOfficers}"
+                                        th:value="${po.user.id}"
+                                        th:disabled="${assignedOfficerIds.contains(po.user.id) and (ps.assignedOfficerId == null or !ps.assignedOfficerId.equals(po.user.id))}"
+                                        th:selected="${ps.assignedOfficerId != null and ps.assignedOfficerId.equals(po.user.id)}"
+                                        th:text="${po.user.fullName} + ' (' + ${po.memberIdentifier} + ')' + (${assignedOfficerIds.contains(po.user.id) and (ps.assignedOfficerId == null or !ps.assignedOfficerId.equals(po.user.id))} ? ' [Assigned]' : '')">Officer</option>
+                            </select>
+                            <button type="submit" class="bv-btn bv-btn-outline bv-btn-sm"
+                                    th:text="${ps.officerAssigned ? 'Reassign' : 'Assign'}">Assign</button>
+                        </form>
+                    </td>
+                    <td>
+                        <div>
+                            <strong th:text="${ps.assignedVoterCount}">0</strong> assigned ·
+                            <span th:text="${ps.votedCount}">0</span> voted ·
+                            <span th:text="${ps.pendingVoterCount}">0</span> pending
+                        </div>
+                        <span class="bv-badge"
+                              th:classappend="${ps.assignedVoterCount > 0} ? 'bv-badge-info' : 'bv-badge-warning'"
+                              th:text="${ps.assignedVoterCount > 0} ? 'VOTERS ASSIGNED' : 'NO VOTERS ASSIGNED'">VOTERS ASSIGNED</span>
+                    </td>
+                    <td>
+                        <span class="bv-badge"
+                              th:classappend="${ps.status.name() == 'ACTIVE'} ? 'bv-badge-success' : 'bv-badge-danger'"
+                              th:text="${ps.status}">ACTIVE</span>
+                    </td>
+                    <td>
+                        <form th:if="${ps.status.name() == 'ACTIVE'}"
+                              th:action="@{/admin/elections/{id}/polling-stations/{sid}/status(id=${election.id},sid=${ps.id})}" method="post">
+                            <input type="hidden" name="status" value="INACTIVE">
+                            <button type="submit" class="bv-btn bv-btn-danger bv-btn-sm">Deactivate</button>
+                        </form>
+                        <form th:if="${ps.status.name() == 'INACTIVE'}"
+                              th:action="@{/admin/elections/{id}/polling-stations/{sid}/status(id=${election.id},sid=${ps.id})}" method="post">
+                            <input type="hidden" name="status" value="ACTIVE">
+                            <button type="submit" class="bv-btn bv-btn-emerald bv-btn-sm">Activate</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:if="${election.status.name() != 'CLOSED' and election.status.name() != 'RESULTS_PUBLISHED' and election.status.name() != 'CANCELLED'}"
+             style="margin-top:0.5rem;">
+            <h3 style="font-size:0.95rem;margin:0 0 0.65rem;color:var(--bv-navy);">Add Polling Station &amp; Assign Distinct Officer</h3>
+            <div th:if="${#lists.isEmpty(orgOfficers)}" class="bv-alert bv-alert-warning" style="margin-bottom:0;">
+                No active Polling Officers found in this organization. Provision one under <a th:href="@{/admin/organization}">My Organization &amp; Settings</a> first.
+            </div>
+            <form th:if="${!#lists.isEmpty(orgOfficers)}"
+                  th:action="@{/admin/elections/{id}/polling-stations(id=${election.id})}" method="post">
+                <div class="bv-grid-2">
+                    <div class="bv-form-group">
+                        <label class="bv-label">Station Code</label>
+                        <input class="bv-input" name="stationCode" placeholder="e.g., BOOTH-A1" required maxlength="40">
+                    </div>
+                    <div class="bv-form-group">
+                        <label class="bv-label">Station Name</label>
+                        <input class="bv-input" name="stationName" placeholder="e.g., CSE Block Room 101" required maxlength="150">
+                    </div>
+                </div>
+                <div class="bv-grid-2">
+                    <div class="bv-form-group">
+                        <label class="bv-label">Location (Optional)</label>
+                        <input class="bv-input" name="location" placeholder="Building / Floor" maxlength="200">
+                    </div>
+                    <div class="bv-form-group">
+                        <label class="bv-label">Assigned Polling Officer</label>
+                        <select class="bv-select" name="assignedOfficerId">
+                            <option value="">-- Assign Later (Blocks Election Open) --</option>
+                            <option th:each="po : ${orgOfficers}"
+                                    th:value="${po.user.id}"
+                                    th:disabled="${assignedOfficerIds.contains(po.user.id)}"
+                                    th:text="${po.user.fullName} + ' (' + ${po.memberIdentifier} + ' · ' + ${po.user.email} + ')' + (${assignedOfficerIds.contains(po.user.id)} ? ' — Already assigned in this election' : '')">Officer</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="bv-btn bv-btn-primary bv-btn-sm">Create Polling Station</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Manual Voter Distribution Across Polling Stations -->
+    <div class="bv-card bv-card-emerald">
+        <div class="bv-card-header">
+            <h2 class="bv-card-title">Manual Voter Distribution Across Polling Stations</h2>
+            <span style="font-size:0.82rem;color:var(--bv-muted);">Assign eligible voters manually to their designated polling station. Voters may vote only at their assigned station.</span>
+        </div>
+
+        <div class="bv-grid-3" style="margin-bottom:1rem;">
+            <div class="bv-stat-card bv-stat-navy">
+                <div class="bv-stat-label">Total Eligible Voters</div>
+                <div class="bv-stat-value" th:text="${totalEligibleCount}">0</div>
+            </div>
+            <div class="bv-stat-card bv-stat-emerald">
+                <div class="bv-stat-label">Assigned to Stations</div>
+                <div class="bv-stat-value" th:text="${assignedStationVoterCount}">0</div>
+            </div>
+            <div class="bv-stat-card bv-stat-amber">
+                <div class="bv-stat-label">Unassigned Voters</div>
+                <div class="bv-stat-value" th:text="${unassignedStationVoterCount}">0</div>
+            </div>
+        </div>
+
+        <div th:if="${!#lists.isEmpty(pollingStations)}" style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:1.15rem;">
+            <span th:each="ps : ${pollingStations}" class="bv-badge bv-badge-info"
+                  th:text="${ps.stationCode} + ' (' + ${ps.stationName} + '): ' + ${ps.assignedVoterCount} + ' voters'">PS-01: 0 voters</span>
+        </div>
+
+        <!-- Separate Unassigned Voters Bulk Distribution Box -->
+        <div th:if="${!#lists.isEmpty(pollingStations) and !#lists.isEmpty(unassignedStationVoters) and election.status.name() != 'CLOSED' and election.status.name() != 'RESULTS_PUBLISHED' and election.status.name() != 'CANCELLED'}"
+             style="margin-bottom:1.25rem;padding:1rem;background:var(--bv-amber-bg);border:1px solid rgba(181, 139, 69, 0.45);border-left:4px solid var(--color-warning);border-radius:6px;">
+            <form th:action="@{/admin/elections/{id}/polling-stations/assign-voters(id=${election.id})}" method="post">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.65rem;">
+                    <div>
+                        <strong style="color:var(--color-primary);" th:text="'Unassigned Eligible Voters (' + ${#lists.size(unassignedStationVoters)} + ')'">Unassigned Eligible Voters</strong>
+                        <label style="margin-left:0.75rem;font-size:0.82rem;cursor:pointer;">
+                            <input type="checkbox" id="selectAllUnassignedToggle"> Select All Unassigned
+                        </label>
+                    </div>
+                    <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+                        <select class="bv-select" name="pollingStationId" style="width:auto;min-width:220px;" required>
+                            <option value="">-- Choose Target Station --</option>
+                            <option th:each="ps : ${pollingStations}"
+                                    th:if="${ps.status.name() == 'ACTIVE'}"
+                                    th:value="${ps.id}"
+                                    th:text="${ps.stationCode} + ' — ' + ${ps.stationName}">Station</option>
+                        </select>
+                        <button type="submit" class="bv-btn bv-btn-emerald bv-btn-sm">Assign Selected Voters to Station</button>
+                    </div>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0.45rem;max-height:190px;overflow-y:auto;">
+                    <label th:each="uv : ${unassignedStationVoters}" style="display:flex;align-items:center;gap:0.45rem;font-size:0.86rem;">
+                        <input type="checkbox" class="bv-unassigned-voter-cb" name="voterIds" th:value="${uv.voterId}">
+                        <span th:text="${uv.memberIdentifier} + ' — ' + ${uv.fullName} + ' (' + ${uv.department} + ')'">Voter</span>
+                    </label>
+                </div>
+            </form>
+        </div>
+
+        <!-- Search & Filter Station Distribution Table -->
+        <form th:action="@{/admin/elections/{id}(id=${election.id})}" method="get"
+              style="display:flex;gap:0.65rem;flex-wrap:wrap;margin-bottom:1rem;align-items:center;">
+            <input class="bv-input" name="voterSearch" th:value="${voterSearch}"
+                   placeholder="Search eligible voters by name, ID, or department..." style="max-width:340px;">
+            <select class="bv-select" name="stationFilter" style="max-width:260px;">
+                <option value="ALL" th:selected="${stationFilter == 'ALL'}">All Eligible Voters</option>
+                <option value="UNASSIGNED" th:selected="${stationFilter == 'UNASSIGNED'}">Unassigned Only</option>
+                <option value="ASSIGNED" th:selected="${stationFilter == 'ASSIGNED'}">Assigned to Any Station</option>
+                <option th:each="ps : ${pollingStations}"
+                        th:value="'STATION:' + ${ps.id}"
+                        th:selected="${stationFilter == 'STATION:' + ps.id}"
+                        th:text="'Station: ' + ${ps.stationCode} + ' — ' + ${ps.stationName}">Station</option>
+            </select>
+            <button type="submit" class="bv-btn bv-btn-outline bv-btn-sm">Filter</button>
+            <a th:href="@{/admin/elections/{id}(id=${election.id})}" class="bv-btn bv-btn-outline bv-btn-sm">Reset</a>
+        </form>
+
+        <div class="bv-table-wrap">
+            <table class="bv-table">
+                <thead>
+                <tr>
+                    <th>Member ID</th>
+                    <th>Voter Name</th>
+                    <th>Department</th>
+                    <th>Assigned Polling Station</th>
+                    <th>Voting Status</th>
+                    <th>Station Assignment Controls</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(filteredEligibilityList)}">
+                    <td colspan="6" style="color:var(--bv-muted);">No eligible voters match the current filter.</td>
+                </tr>
+                <tr th:each="el : ${filteredEligibilityList}">
+                    <td><strong th:text="${el.memberIdentifier}">ID</strong></td>
+                    <td th:text="${el.fullName}">Name</td>
+                    <td th:text="${el.department}">Dept</td>
+                    <td>
+                        <span th:if="${el.pollingStationId != null}" class="bv-badge bv-badge-info"
+                              th:text="${el.pollingStationCode} + ' — ' + ${el.pollingStationName}">BOOTH-1</span>
+                        <span th:if="${el.pollingStationId == null}" class="bv-badge bv-badge-warning">UNASSIGNED</span>
+                    </td>
+                    <td>
+                        <span class="bv-badge"
+                              th:classappend="${el.entitlementStatus.name() == 'CONSUMED'} ? 'bv-badge-success' : 'bv-badge-neutral'"
+                              th:text="${el.entitlementStatus.name() == 'CONSUMED'} ? 'VOTED' : 'NOT YET VOTED'">NOT YET VOTED</span>
+                    </td>
+                    <td>
+                        <span th:if="${el.entitlementStatus.name() == 'CONSUMED'}"
+                              style="font-size:0.8rem;color:var(--bv-muted);">Locked (Already Voted)</span>
+                        <div th:if="${el.entitlementStatus.name() != 'CONSUMED' and election.status.name() != 'CLOSED' and election.status.name() != 'RESULTS_PUBLISHED' and election.status.name() != 'CANCELLED' and !#lists.isEmpty(pollingStations)}"
+                             style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">
+                            <form th:action="@{/admin/elections/{id}/polling-stations/voters/{vid}/move(id=${election.id},vid=${el.voterId})}"
+                                  method="post"
+                                  th:attr="data-confirm=${el.pollingStationId != null ? 'Move ' + el.fullName + ' from ' + el.pollingStationCode + ' to the selected station?' : null}"
+                                  style="display:flex;gap:0.35rem;align-items:center;">
+                                <select class="bv-select" name="targetStationId" style="width:auto;min-width:165px;padding:0.25rem 0.45rem;font-size:0.8rem;" required>
+                                    <option value="">-- Select Station --</option>
+                                    <option th:each="ps : ${pollingStations}"
+                                            th:if="${ps.status.name() == 'ACTIVE' and (el.pollingStationId == null or !el.pollingStationId.equals(ps.id))}"
+                                            th:value="${ps.id}"
+                                            th:text="${ps.stationCode} + ' — ' + ${ps.stationName}">Station</option>
+                                </select>
+                                <button type="submit" class="bv-btn bv-btn-primary bv-btn-sm"
+                                        th:text="${el.pollingStationId != null ? 'Move' : 'Assign'}">Assign</button>
+                            </form>
+                            <form th:if="${el.pollingStationId != null}"
+                                  th:action="@{/admin/elections/{id}/polling-stations/voters/{vid}/unassign(id=${election.id},vid=${el.voterId})}"
+                                  method="post"
+                                  data-confirm="Remove this voter's polling station assignment?">
+                                <button type="submit" class="bv-btn bv-btn-danger bv-btn-sm">Unassign</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const toggle = document.getElementById('selectAllUnassignedToggle');
+  if (toggle) {
+    toggle.addEventListener('change', function () {
+      document.querySelectorAll('.bv-unassigned-voter-cb').forEach(function (cb) {
+        cb.checked = toggle.checked;
+      });
+    });
+  }
+});
+</script>
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Voter Portal')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<main class="bv-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="bv-page-header">
+        <div>
+            <h1 class="bv-page-title" th:text="'Welcome, ' + ${profile.fullName}">Welcome</h1>
+            <p class="bv-page-subtitle">
+                <span th:text="${profile.organizationName}">Organization</span> ·
+                ID: <strong th:text="${profile.memberIdentifier}">ID</strong> ·
+                <span th:text="${profile.department}">Department</span>
+            </p>
+        </div>
+    </div>
+
+    <div class="bv-grid-2">
+        <div class="bv-card"
+             th:classappend="${profile.verificationStatus.name() == 'VERIFIED'} ? 'bv-card-emerald' : (${profile.verificationStatus.name() == 'PENDING'} ? 'bv-card-amber' : 'bv-card-crimson')">
+            <div class="bv-card-header">
+                <h2 class="bv-card-title">Identity &amp; Verification Status</h2>
+                <span class="bv-badge"
+                      th:classappend="${profile.verificationStatus.name() == 'VERIFIED'} ? 'bv-badge-success' : (${profile.verificationStatus.name() == 'PENDING'} ? 'bv-badge-warning' : 'bv-badge-danger')"
+                      th:text="${profile.verificationStatus}">PENDING</span>
+            </div>
+            <p style="font-size:0.9rem;color:var(--color-text-secondary);" th:if="${profile.verificationStatus.name() == 'PENDING'}">
+                Your registration is currently awaiting administrator review. You cannot enroll biometrics or vote until verified.
+            </p>
+            <p style="font-size:0.9rem;color:var(--color-text-secondary);" th:if="${profile.verificationStatus.name() == 'VERIFIED'}">
+                Your organizational identity has been verified. When an election opens, visit an authorized polling station with your Student/Employee ID to cast your ballot.
+            </p>
+            <p style="font-size:0.9rem;color:var(--bv-red);" th:if="${profile.rejectionReason != null}" th:text="'Note: ' + ${profile.rejectionReason}"></p>
+
+            <div class="bv-kv-list" style="margin-top:0.85rem;">
+                <div class="bv-kv-row"><span class="bv-kv-key">Email</span><span class="bv-kv-val" th:text="${profile.email}">email</span></div>
+                <div class="bv-kv-row"><span class="bv-kv-key">Designation</span><span class="bv-kv-val" th:text="${profile.designation}">designation</span></div>
+                <div class="bv-kv-row"><span class="bv-kv-key">Account Status</span><span class="bv-kv-val" th:text="${profile.accountStatus}">ACTIVE</span></div>
+            </div>
+        </div>
+
+        <div class="bv-card bv-card-blue">
+            <div class="bv-card-header">
+                <h2 class="bv-card-title">Biometric Security (Touch ID / Passkeys)</h2>
+                <span class="bv-badge" id="voterBiometricStatusBadge"
+                      th:classappend="${biometricStatus.enrollmentStatus.name() == 'ENROLLED'} ? 'bv-badge-success' : 'bv-badge-warning'"
+                      th:text="${biometricStatus.enrollmentStatus}">NOT_ENROLLED</span>
+            </div>
+
+            <div class="bv-alert bv-alert-info" style="font-size:0.84rem;" th:text="${webauthnNotice}">
+                Touch ID / Device Biometric Authentication using Passkeys.
+            </div>
+
+            <div id="passkeyCapabilityStatus" class="bv-alert bv-alert-info" style="font-size:0.83rem;">
+                Checking browser WebAuthn / Touch ID availability...
+            </div>
+            <div id="passkeyAlert" class="bv-alert" style="display:none;font-size:0.86rem;"></div>
+
+            <div th:if="${profile.verificationStatus.name() != 'VERIFIED'}" style="font-size:0.9rem;color:var(--bv-muted);">
+                Passkey registration unlocks once an Election Admin approves your voter registration.
+            </div>
+
+            <div th:if="${profile.verificationStatus.name() == 'VERIFIED'}">
+                <p style="font-size:0.88rem;color:var(--color-text-secondary);margin-top:0;">
+                    Touch ID verifies your fingerprint locally inside your device's secure hardware. BioVote stores only your public-key credential — never fingerprint images or biometric templates.
+                </p>
+
+                <div style="font-size:0.84rem;color:var(--bv-muted);margin-bottom:0.85rem;">
+                    <strong>Active Passkeys:</strong> <span id="activePasskeyCount" th:text="${#lists.size(passkeys.?[status.name() == 'ACTIVE'])}">0</span> ·
+                    <strong>RP ID:</strong> <code th:text="${webauthnRpId}">localhost</code>
+                </div>
+
+                <div class="bv-form-group">
+                    <label class="bv-label" for="passkeyLabel">Passkey Label (Optional)</label>
+                    <input class="bv-input" id="passkeyLabel" type="text" maxlength="120"
+                           placeholder="e.g., MacBook Touch ID or iPhone Passkey">
+                </div>
+
+                <div class="bv-form-group">
+                    <label class="bv-label" for="passkeyAttachment">Authenticator Type</label>
+                    <select class="bv-select" id="passkeyAttachment">
+                        <option value="platform" selected>This Device Biometric (MacBook Touch ID / Face ID / Windows Hello)</option>
+                        <option value="">Any FIDO2 Authenticator (Phone QR / Cross-Device Passkey / Security Key)</option>
+                    </select>
+                </div>
+
+                <button type="button" id="btnRegisterPasskey" class="bv-btn bv-btn-primary">
+                    Register Passkey (Touch ID / Device Biometric)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Registered Passkeys Management -->
+    <div class="bv-card bv-card-slate" style="margin-bottom:1.25rem;" th:if="${profile.verificationStatus.name() == 'VERIFIED'}">
+        <div class="bv-card-header">
+            <h2 class="bv-card-title">Registered Passkeys</h2>
+            <span style="font-size:0.82rem;color:var(--bv-muted);">Public-key credentials bound to your voter identity.</span>
+        </div>
+
+        <div id="passkeysEmptyState" class="bv-empty-state" th:style="${#lists.isEmpty(passkeys)} ? 'display:block;' : 'display:none;'">
+            No passkeys registered yet. Register at least one Touch ID or cross-device passkey above before visiting a polling station.
+        </div>
+
+        <div class="bv-table-wrap" id="passkeysTableWrap" th:style="${#lists.isEmpty(passkeys)} ? 'display:none;' : 'display:block;'">
+            <table class="bv-table">
+                <thead>
+                <tr>
+                    <th>Label</th>
+                    <th>Credential ID</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th>Last Used</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+                <tbody id="passkeysTableBody">
+                <tr th:each="pk : ${passkeys}">
+                    <td>
+                        <strong th:text="${pk.label}">Passkey</strong>
+                        <div style="font-size:0.78rem;color:var(--bv-muted);"
+                             th:text="${pk.backupEligible ? (pk.backupState ? 'Synced Passkey' : 'Device-Bound / Sync Capable') : 'Device-Bound'}">Sync</div>
+                    </td>
+                    <td>
+                        <code th:text="${pk.credentialIdPreview}">cred...id</code>
+                        <div style="font-size:0.76rem;color:var(--bv-muted);" th:text="${pk.transports ?: 'platform/hybrid'}">internal</div>
+                    </td>
+                    <td>
+                        <span class="bv-badge"
+                              th:classappend="${pk.status.name() == 'ACTIVE'} ? 'bv-badge-success' : 'bv-badge-danger'"
+                              th:text="${pk.status}">ACTIVE</span>
+                        <div th:if="${pk.revocationReason != null}" style="font-size:0.75rem;color:var(--bv-muted);" th:text="${pk.revocationReason}">Reason</div>
+                    </td>
+                    <td style="font-size:0.82rem;" th:text="${pk.createdAt}">Created</td>
+                    <td style="font-size:0.82rem;" th:text="${pk.lastUsedAt != null ? pk.lastUsedAt : 'Never'}">Never</td>
+                    <td>
+                        <button th:if="${pk.status.name() == 'ACTIVE'}" type="button"
+                                class="bv-btn bv-btn-danger bv-btn-sm"
+                                th:attr="data-revoke-id=${pk.id},data-revoke-label=${pk.label}">Revoke</button>
+                        <span th:if="${pk.status.name() != 'ACTIVE'}" style="font-size:0.8rem;color:var(--bv-muted);">Revoked</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div id="passkeyRevokePanel" class="bv-card bv-card-crimson" style="display:none;margin-top:1rem;">
+            <h3 style="margin-top:0;font-size:0.98rem;color:var(--color-primary);">
+                Reauthenticate to Revoke Passkey: <span id="revokeTargetLabel">Passkey</span>
+            </h3>
+            <input type="hidden" id="revokeCredentialRowId">
+            <div class="bv-form-group">
+                <label class="bv-label" for="revokeReason">Reason (Optional)</label>
+                <input class="bv-input" id="revokeReason" type="text" maxlength="300" placeholder="e.g., Replaced laptop or lost device">
+            </div>
+            <div class="bv-form-group">
+                <label class="bv-label" for="revokeCurrentPassword">Option A: Current Account Password</label>
+                <input class="bv-input" id="revokeCurrentPassword" type="password" placeholder="Enter your account password">
+            </div>
+            <div style="display:flex;gap:0.65rem;flex-wrap:wrap;align-items:center;">
+                <button type="button" id="btnRevokeWithPassword" class="bv-btn bv-btn-danger bv-btn-sm">Revoke Using Password</button>
+                <button type="button" id="btnRevokeWithPasskey" class="bv-btn bv-btn-primary bv-btn-sm">Confirm with Touch ID / Passkey</button>
+                <button type="button" id="btnCancelRevoke" class="bv-btn bv-btn-outline bv-btn-sm">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="bv-card bv-card-navy-accent">
+        <div class="bv-card-header">
+            <h2 class="bv-card-title">My Eligible Elections &amp; Participation Status</h2>
+            <span style="font-size:0.82rem;color:var(--bv-muted);">Participation only — secret ballot selections are never recorded here.</span>
+        </div>
+
+        <div th:if="${#lists.isEmpty(eligibleElections)}" class="bv-empty-state">
+            You have not been assigned to any elections yet.
+        </div>
+
+        <div class="bv-table-wrap" th:if="${!#lists.isEmpty(eligibleElections)}">
+            <table class="bv-table">
+                <thead>
+                <tr>
+                    <th>Election</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th>Entitlement / Participation</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="e : ${eligibleElections}">
+                    <td>
+                        <strong th:text="${e.title}">Title</strong>
+                        <div style="font-size:0.82rem;color:var(--bv-muted);" th:text="${e.organizationName}">Org</div>
+                    </td>
+                    <td th:text="${e.category.displayName}">Category</td>
+                    <td>
+                        <span class="bv-badge"
+                              th:classappend="${e.electionStatus.name() == 'OPEN'} ? 'bv-badge-success' : (${e.electionStatus.name() == 'RESULTS_PUBLISHED'} ? 'bv-badge-info' : 'bv-badge-neutral')"
+                              th:text="${e.electionStatus}">OPEN</span>
+                    </td>
+                    <td>
+                        <span class="bv-badge"
+                              th:classappend="${e.entitlementStatus.name() == 'CONSUMED'} ? 'bv-badge-info' : 'bv-badge-warning'"
+                              th:text="${e.entitlementStatus.name() == 'CONSUMED'} ? 'VOTED (ENTITLEMENT USED)' : 'ELIGIBLE TO VOTE'">ELIGIBLE</span>
+                    </td>
+                    <td>
+                        <div th:if="${e.electionStatus.name() == 'OPEN' and e.entitlementStatus.name() == 'AVAILABLE'}">
+                            <span style="font-size:0.82rem;color:var(--color-primary);font-weight:600;">Vote at Authorized Polling Station</span>
+                            <div style="font-size:0.78rem;color:var(--bv-muted);"
+                                 th:text="${e.assignedStationLabel != null ? 'Assigned Station: ' + e.assignedStationLabel : 'Station assignment pending'}">Station</div>
+                        </div>
+                        <a th:if="${e.electionStatus.name() == 'RESULTS_PUBLISHED'}"
+                           th:href="@{/results/{id}(id=${e.electionId})}" class="bv-btn bv-btn-primary bv-btn-sm">View Results</a>
+                        <span th:if="${e.electionStatus.name() == 'OPEN' and e.entitlementStatus.name() == 'CONSUMED'}"
+                              style="font-size:0.82rem;color:var(--bv-muted);">Ballot Recorded</span>
+                        <span th:if="${e.electionStatus.name() == 'SCHEDULED' or e.electionStatus.name() == 'DRAFT'}"
+                              style="font-size:0.82rem;color:var(--bv-muted);">Upcoming</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<script defer th:src="@{/js/webauthn.js}"></script>
+<script defer th:src="@{/js/voter-passkeys.js}"></script>
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

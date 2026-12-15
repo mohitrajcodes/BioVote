@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Error')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+<main class="bv-container-narrow">
+    <div class="bv-card bv-card-crimson">
+        <div class="bv-badge bv-badge-danger" th:text="'HTTP ' + ${statusCode}">Error</div>
+        <h1 class="bv-page-title" style="margin-top:0.65rem;" th:text="${errorTitle}">Error</h1>
+        <p style="color:var(--bv-slate);" th:text="${errorMessage}">An error occurred.</p>
+        <a th:href="@{/}" class="bv-btn bv-btn-primary">Return Home</a>
+    </div>
+</main>
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

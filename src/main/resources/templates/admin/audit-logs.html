@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Audit Logs')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<main class="bv-container">
+    <div class="bv-page-header">
+        <div>
+            <h1 class="bv-page-title">System &amp; Election Audit Logs</h1>
+            <p class="bv-page-subtitle">Immutable operational history. Passwords, raw tokens, biometric secrets, and ballot choices are never logged.</p>
+        </div>
+    </div>
+
+    <div class="bv-card bv-card-slate">
+        <form th:action="@{/admin/audit-logs}" method="get" class="bv-grid-4" style="align-items:end;margin-bottom:0;">
+            <div class="bv-form-group" style="margin-bottom:0;">
+                <label class="bv-label" for="auditSearch">Search</label>
+                <input class="bv-input" id="auditSearch" name="search" th:value="${search}" placeholder="Action, actor, metadata...">
+            </div>
+            <div class="bv-form-group" style="margin-bottom:0;">
+                <label class="bv-label" for="auditEntity">Entity Type</label>
+                <input class="bv-input" id="auditEntity" name="entityType" th:value="${entityType}" placeholder="e.g., ELECTION, VOTER_PROFILE">
+            </div>
+            <div class="bv-form-group" style="margin-bottom:0;">
+                <label class="bv-label" for="auditOutcome">Outcome</label>
+                <select class="bv-select" id="auditOutcome" name="outcome">
+                    <option value="">All</option>
+                    <option th:each="o : ${outcomes}" th:value="${o}" th:text="${o}" th:selected="${o == selectedOutcome}"></option>
+                </select>
+            </div>
+            <div style="display:flex;gap:0.5rem;">
+                <button type="submit" class="bv-btn bv-btn-primary">Filter</button>
+                <a th:href="@{/admin/audit-logs}" class="bv-btn bv-btn-outline">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="bv-card bv-card-charcoal">
+        <div class="bv-table-wrap">
+            <table class="bv-table">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Timestamp (UTC)</th>
+                    <th>Actor</th>
+                    <th>Action</th>
+                    <th>Entity</th>
+                    <th>Outcome</th>
+                    <th>Metadata</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(logsPage.content)}">
+                    <td colspan="7" class="bv-empty-cell">No audit records found.</td>
+                </tr>
+                <tr th:each="log : ${logsPage.content}">
+                    <td th:text="${log.id}">1</td>
+                    <td style="white-space:nowrap;font-size:0.82rem;" th:text="${#temporals.format(log.timestamp, 'yyyy-MM-dd HH:mm:ss')}">time</td>
+                    <td th:text="${log.actorEmail != null ? log.actorEmail : 'system'}">actor</td>
+                    <td><code th:text="${log.action}">ACTION</code></td>
+                    <td th:text="${log.entityType} + ' #' + ${log.entityReference}">entity</td>
+                    <td>
+                        <span class="bv-badge"
+                              th:classappend="${log.outcome.name() == 'SUCCESS'} ? 'bv-badge-success' : 'bv-badge-danger'"
+                              th:text="${log.outcome}">SUCCESS</span>
+                    </td>
+                    <td style="font-size:0.82rem;color:var(--bv-muted);" th:text="${log.metadata}">meta</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="bv-pagination" th:if="${logsPage.totalPages > 1}">
+            <span class="bv-pagination-info"
+                  th:text="'Page ' + (${logsPage.page} + 1) + ' of ' + ${logsPage.totalPages}"></span>
+            <div class="bv-pagination-actions">
+                <a th:if="${logsPage.page > 0}"
+                   th:href="@{/admin/audit-logs(page=${logsPage.page - 1},search=${search},entityType=${entityType},outcome=${selectedOutcome})}"
+                   class="bv-btn bv-btn-outline bv-btn-sm">Previous</a>
+                <a th:if="${!logsPage.last}"
+                   th:href="@{/admin/audit-logs(page=${logsPage.page + 1},search=${search},entityType=${entityType},outcome=${selectedOutcome})}"
+                   class="bv-btn bv-btn-outline bv-btn-sm">Next</a>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

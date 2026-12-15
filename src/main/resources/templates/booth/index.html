@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Polling Station Console')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<main class="bv-booth-shell">
+    <div class="bv-page-header">
+        <div>
+            <h1 class="bv-page-title">BioVote Polling Station Console</h1>
+            <p class="bv-page-subtitle">
+                Polling Officer: <strong th:text="${officerName}">Officer</strong> · Authorized station verification &amp; private voter ballot.
+            </p>
+        </div>
+        <span class="bv-badge"
+              th:classappend="${activeProvider.providerType.name() == 'WEBAUTHN_PASSKEY'} ? 'bv-badge-info' : 'bv-badge-warning'"
+              th:text="${activeProvider.providerType.name() == 'WEBAUTHN_PASSKEY'} ? 'WEBAUTHN TOUCH ID / PASSKEY MODE' : 'HARDWARE BIOMETRIC MODE'">WEBAUTHN PASSKEY MODE</span>
+    </div>
+
+    <div class="bv-alert bv-alert-info" style="font-weight:600;" th:text="${biometricBanner}">
+        TOUCH ID / DEVICE BIOMETRIC AUTHENTICATION USING PASSKEYS — FIDO2 WEBAUTHN ACTIVE.
+    </div>
+
+    <div class="bv-stepper">
+        <div class="bv-step-pill active" id="stepPill1">1. Identify Voter</div>
+        <div class="bv-step-pill" id="stepPill2">2. Biometric Auth</div>
+        <div class="bv-step-pill" id="stepPill3">3. Voter Ballot</div>
+        <div class="bv-step-pill" id="stepPill4">4. Confirm</div>
+        <div class="bv-step-pill" id="stepPill5">5. Receipt</div>
+    </div>
+
+    <div id="boothAlert" class="bv-alert" style="display:none;"></div>
+
+    <!-- Step 1: Polling Officer Selects Assigned Station & Identifies Voter -->
+    <section class="bv-card bv-card-navy-accent" id="boothStep1">
+        <div class="bv-card-header">
+            <h2 class="bv-card-title">Step 1: Select Polling Station &amp; Identify Voter</h2>
+            <span class="bv-badge bv-badge-info">Officer Supervised</span>
+        </div>
+
+        <div th:if="${#lists.isEmpty(activeBooths)}" class="bv-alert bv-alert-info">
+            No active polling stations are currently assigned to you for an <strong>OPEN</strong> election.
+            Ask your Organization Admin to assign an active polling station to your account.
+        </div>
+
+        <div th:if="${!#lists.isEmpty(activeBooths)}">
+            <div class="bv-form-group">
+                <label class="bv-label" for="boothStationId">Assigned Polling Station &amp; Active Election</label>
+                <select class="bv-select" id="boothStationId">
+                    <option th:each="ps : ${activeBooths}"
+                            th:value="${ps.id}"
+                            th:data-election-id="${ps.electionId}"
+                            th:selected="${ps.id == selectedStationId}"
+                            th:text="${ps.stationCode} + ' — ' + ${ps.stationName} + ' (' + ${ps.electionTitle} + ')'">Station</option>
+                </select>
+            </div>
+
+            <div class="bv-form-group">
+                <label class="bv-label" for="boothMemberId">Voter Student / Employee ID</label>
+                <input class="bv-input" id="boothMemberId" type="text" autocomplete="off"
+                       placeholder="e.g., BCET-CSE-003">
+                <small style="color:var(--bv-muted);">
+                    Enter the voter's registered Student or Employee ID to verify eligibility and biometric enrollment.
+                </small>
+            </div>
+
+            <button type="button" id="btnCheckEligibility" class="bv-btn bv-btn-primary bv-btn-lg">Verify Voter &amp; Eligibility</button>
+        </div>
+    </section>
+
+    <!-- Step 2: Polling Officer Supervised Touch ID / WebAuthn Passkey Verification -->
+    <section class="bv-card bv-card-blue" id="boothStep2" style="display:none;">
+        <div class="bv-card-header">
+            <div>
+                <h2 class="bv-card-title">Step 2: Touch ID / Passkey Verification</h2>
+                <div style="font-size:0.83rem;color:var(--bv-muted);" id="checkStationLabel">Station</div>
+            </div>
+            <span class="bv-badge bv-badge-info" id="checkEntitlement">AVAILABLE</span>
+        </div>
+
+        <div class="bv-kv-grid">
+            <div class="bv-kv-tile"><span class="bv-kv-tile-label">Voter</span><span class="bv-kv-tile-value" id="checkVoterName">-</span></div>
+            <div class="bv-kv-tile"><span class="bv-kv-tile-label">Member ID</span><span class="bv-kv-tile-value" id="checkVoterId">-</span></div>
+            <div class="bv-kv-tile"><span class="bv-kv-tile-label">Department</span><span class="bv-kv-tile-value" id="checkDept">-</span></div>
+            <div class="bv-kv-tile"><span class="bv-kv-tile-label">Verification</span><span class="bv-kv-tile-value" id="checkVerification">-</span></div>
+            <div class="bv-kv-tile"><span class="bv-kv-tile-label">Biometric Status</span><span class="bv-kv-tile-value" id="checkBiometric">-</span></div>
+        </div>
+        <p id="checkStatusMsg" style="font-size:0.9rem;color:var(--color-text-secondary);"></p>
+
+        <div id="biometricVerifyControls">
+            <div class="bv-scanner-box">
+                <div class="bv-scanner-icon">ID</div>
+                <div style="font-weight:700;color:var(--bv-navy);">Touch ID / FIDO2 Passkey Verification</div>
+                <div style="font-size:0.85rem;color:var(--bv-muted);max-width:560px;margin:0.4rem auto 0.85rem;">
+                    Have the voter authenticate using their enrolled passkey. The backend issues a fresh single-use cryptographic challenge requiring user verification.
+                </div>
+
+                <div class="bv-guide-box">
+                    <div style="margin-bottom:0.35rem;"><strong>1. Same-Device Touch ID / Platform Biometric:</strong> Verify directly if the voter's passkey is available on this polling computer.</div>
+                    <div><strong>2. Cross-Device Phone / Personal Mac:</strong> Choose <em>"Use a phone, tablet, or another device"</em> in the browser passkey prompt and scan the QR code using the voter's phone to authenticate with Face ID / Touch ID.</div>
+                    <div style="margin-top:0.45rem;color:var(--bv-muted);font-size:0.78rem;">
+                        Relying Party: <code th:text="${webauthnRpId}">localhost</code> · User Verification: <strong>Required</strong>
+                    </div>
+                </div>
+
+                <div id="boothBiometricNote" class="bv-alert bv-alert-warning" style="display:none;max-width:560px;margin:0 auto 1rem;text-align:left;font-size:0.84rem;"></div>
+
+                <div style="display:flex;gap:0.65rem;justify-content:center;flex-wrap:wrap;">
+                    <button type="button" id="btnBackToStep1" class="bv-btn bv-btn-outline bv-btn-lg">Back</button>
+                    <button type="button" id="btnAuthorizeBiometric" class="bv-btn bv-btn-primary bv-btn-lg">
+                        Authenticate with Touch ID / Passkey
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Step 3: Voter Private Ballot Selection (Officer Steps Back) -->
+    <section class="bv-card bv-card-slate" id="boothStep3" style="display:none;">
+        <div class="bv-card-header">
+            <div>
+                <h2 class="bv-card-title" id="ballotElectionTitle">Official Secret Ballot</h2>
+                <p class="bv-page-subtitle">
+                    Station: <strong id="ballotStationLabel">Station</strong> · Select exactly one candidate.
+                </p>
+            </div>
+            <span class="bv-badge bv-badge-success">One-Time Station Token Active</span>
+        </div>
+
+        <div class="bv-privacy-banner">
+            VOTER PRIVACY SCREEN — The Polling Officer must step back so the voter may privately select and cast their own ballot.
+        </div>
+
+        <div id="ballotCandidateGrid" class="bv-candidate-grid"></div>
+
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap;justify-content:space-between;">
+            <button type="button" id="btnReviewBallot" class="bv-btn bv-btn-primary bv-btn-lg">Review Selection</button>
+            <button type="button" id="btnCancelAuth" class="bv-btn bv-btn-outline">Cancel &amp; Clear Session</button>
+        </div>
+    </section>
+
+    <!-- Step 4: Voter Review & Confirm -->
+    <section class="bv-card bv-card-amber" id="boothStep4" style="display:none;">
+        <div class="bv-card-header">
+            <h2 class="bv-card-title">Step 4: Review &amp; Confirm Your Vote</h2>
+        </div>
+        <p style="font-size:0.95rem;color:var(--color-text-secondary);">You have selected:</p>
+        <div class="bv-alert bv-alert-info" style="font-size:1.1rem;font-weight:700;" id="reviewCandidateName">Candidate</div>
+        <p style="font-size:0.88rem;color:var(--bv-muted);">
+            Confirm your vote below. Once submitted, your ballot cannot be viewed, modified, or traced back to your identity.
+        </p>
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+            <button type="button" id="btnBackToBallot" class="bv-btn bv-btn-outline bv-btn-lg">Change Selection</button>
+            <button type="button" id="btnConfirmVote" class="bv-btn bv-btn-emerald bv-btn-lg">Confirm &amp; Cast Secret Ballot</button>
+        </div>
+    </section>
+
+    <!-- Step 5: Neutral Confirmation Receipt -->
+    <section class="bv-card bv-card-emerald" id="boothStep5" style="display:none;">
+        <div class="bv-card-header">
+            <h2 class="bv-card-title">Ballot Recorded Successfully</h2>
+            <span class="bv-badge bv-badge-success">CONFIRMED</span>
+        </div>
+        <p style="font-size:0.95rem;color:var(--color-text-secondary);">
+            Your anonymous ballot has been stored for <strong id="receiptElectionTitle">Election</strong>.
+            No candidate choice is stored on your receipt or visible to the Polling Officer.
+        </p>
+        <div class="bv-scanner-box" style="border-style:solid;border-color:var(--color-success);background:var(--bv-emerald-bg);">
+            <div style="font-size:0.82rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--bv-emerald);font-weight:700;">Anonymous Receipt ID</div>
+            <div id="receiptIdDisplay" class="bv-receipt-code">BV-XXXX</div>
+            <div style="font-size:0.83rem;color:var(--color-text-secondary);" id="receiptTimestamp"></div>
+        </div>
+
+        <div style="margin-top:1.25rem;">
+            <label class="bv-label" for="receiptVerifyInput">Verify Receipt Record (Does Not Reveal Vote)</label>
+            <div class="bv-input-group">
+                <input class="bv-input" id="receiptVerifyInput" type="text" placeholder="BV-XXXX-XXXX-XXXX">
+                <button type="button" id="btnVerifyReceipt" class="bv-btn bv-btn-outline">Check Receipt</button>
+            </div>
+            <div id="receiptVerifyOutput" class="bv-alert" style="display:none;margin-top:0.75rem;"></div>
+        </div>
+
+        <div style="margin-top:1.25rem;">
+            <button type="button" id="btnResetBooth" class="bv-btn bv-btn-primary">Ready Polling Station for Next Voter</button>
+        </div>
+    </section>
+</main>
+
+<script defer th:src="@{/js/webauthn.js}"></script>
+<script defer th:src="@{/js/booth.js}"></script>
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

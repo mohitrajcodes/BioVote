@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Platform Super Admin')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<main class="bv-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="bv-page-header">
+        <div>
+            <h1 class="bv-page-title">Platform Super Administration</h1>
+            <p class="bv-page-subtitle">Review organization onboarding applications, manage organizations, and oversee platform settings.</p>
+        </div>
+        <a th:href="@{/admin}" class="bv-btn bv-btn-outline">Platform Oversight Console</a>
+    </div>
+
+    <div class="bv-grid-4">
+        <div class="bv-stat-card bv-stat-navy">
+            <div class="bv-stat-label">Active Organizations</div>
+            <div class="bv-stat-value" th:text="${dashboard.totalOrganizations}">0</div>
+        </div>
+        <div class="bv-stat-card bv-stat-blue">
+            <div class="bv-stat-label">Total Voters</div>
+            <div class="bv-stat-value" th:text="${dashboard.totalVoters}">0</div>
+        </div>
+        <div class="bv-stat-card bv-stat-emerald">
+            <div class="bv-stat-label">Active Elections</div>
+            <div class="bv-stat-value" th:text="${dashboard.activeElections}">0</div>
+        </div>
+        <div class="bv-stat-card bv-stat-charcoal">
+            <div class="bv-stat-label">Biometric Provider</div>
+            <div style="font-size:1.1rem;font-weight:700;color:var(--color-surface);margin-top:0.5rem;" th:text="${dashboard.activeProvider}">WEBAUTHN_PASSKEY</div>
+        </div>
+    </div>
+
+    <!-- Organization Applications Section -->
+    <div class="bv-card bv-card-blue">
+        <div class="bv-card-header">
+            <div>
+                <h2 class="bv-card-title">Organization Applications (Manual Verification Required)</h2>
+                <p class="bv-page-subtitle">Applications require manual verification of institutional identity and representative authority before approval.</p>
+            </div>
+        </div>
+
+        <div class="bv-grid-3" style="margin-bottom:1rem;">
+            <div class="bv-stat-card bv-stat-amber">
+                <div class="bv-stat-label">Total / Pending</div>
+                <div class="bv-stat-pair" style="color:var(--bv-navy);">
+                    <span th:text="${appStats.totalApplications} + ' total'">0 total</span>
+                    <span style="color:var(--bv-amber);" th:text="${appStats.pendingApplications} + ' pending'">0 pending</span>
+                </div>
+            </div>
+            <div class="bv-stat-card bv-stat-blue">
+                <div class="bv-stat-label">Under Review / Info Needed</div>
+                <div class="bv-stat-pair" style="color:var(--bv-blue);">
+                    <span th:text="${appStats.underReviewApplications} + ' reviewing'">0 reviewing</span>
+                    <span style="color:var(--bv-amber);" th:text="${appStats.needsMoreInfoApplications} + ' info needed'">0 info needed</span>
+                </div>
+            </div>
+            <div class="bv-stat-card bv-stat-emerald">
+                <div class="bv-stat-label">Approved / Rejected</div>
+                <div class="bv-stat-pair">
+                    <span style="color:var(--bv-emerald);" th:text="${appStats.approvedApplications} + ' approved'">0 approved</span>
+                    <span style="color:var(--bv-red);" th:text="${appStats.rejectedApplications} + ' rejected'">0 rejected</span>
+                </div>
+            </div>
+        </div>
+
+        <form th:action="@{/super-admin}" method="get" class="bv-grid-3" style="align-items:end;margin-bottom:1rem;">
+            <div class="bv-form-group" style="margin-bottom:0;">
+                <label class="bv-label" for="appSearch">Search Applications</label>
+                <input class="bv-input" id="appSearch" name="appSearch" th:value="${appSearch}" placeholder="Ref ID, org name, applicant...">
+            </div>
+            <div class="bv-form-group" style="margin-bottom:0;">
+                <label class="bv-label" for="appStatus">Application Status</label>
+                <select class="bv-select" id="appStatus" name="appStatus">
+                    <option value="">All Statuses</option>
+                    <option th:each="st : ${appStatuses}" th:value="${st}" th:text="${st}" th:selected="${st == selectedAppStatus}"></option>
+                </select>
+            </div>
+            <div style="display:flex;gap:0.5rem;">
+                <button type="submit" class="bv-btn bv-btn-primary">Filter Applications</button>
+                <a th:href="@{/super-admin}" class="bv-btn bv-btn-outline">Reset</a>
+            </div>
+        </form>
+
+        <div class="bv-table-wrap">
+            <table class="bv-table">
+                <thead>
+                <tr>
+                    <th>Application ID</th>
+                    <th>
+                        <a th:href="@{/super-admin(appSearch=${appSearch},appStatus=${selectedAppStatus},sortBy='organizationName',sortDir=${sortDir == 'asc' ? 'desc' : 'asc'})}">
+                            Organization
+                        </a>
+                    </th>
+                    <th>Type</th>
+                    <th>Applicant</th>
+                    <th>
+                        <a th:href="@{/super-admin(appSearch=${appSearch},appStatus=${selectedAppStatus},sortBy='submittedAt',sortDir=${sortDir == 'asc' ? 'desc' : 'asc'})}">
+                            Submitted
+                        </a>
+                    </th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(applicationsPage.content)}">
+                    <td colspan="7" class="bv-empty-cell">
+                        No organization applications match the current filter.
+                    </td>
+                </tr>
+                <tr th:each="app : ${applicationsPage.content}">
+                    <td>
+                        <code th:text="${app.applicationReference}">APP-2026</code>
+                        <div th:if="${app.duplicateFlag}" class="bv-badge bv-badge-warning" style="margin-top:0.2rem;">Potential Duplicate</div>
+                    </td>
+                    <td style="font-weight:600;" th:text="${app.organizationName}">Org Name</td>
+                    <td th:text="${app.organizationTypeDisplay}">Type</td>
+                    <td>
+                        <div th:text="${app.representativeName}">Name</div>
+                        <div style="font-size:0.8rem;color:var(--bv-muted);" th:text="${app.representativeDesignation} + ' · ' + ${app.representativeEmail}">Desig</div>
+                    </td>
+                    <td style="white-space:nowrap;font-size:0.84rem;" th:text="${#temporals.format(app.submittedAt, 'yyyy-MM-dd HH:mm')}">Date</td>
+                    <td>
+                        <span class="bv-badge"
+                              th:classappend="${app.status.name() == 'APPROVED'} ? 'bv-badge-success' : (${app.status.name() == 'REJECTED' or app.status.name() == 'WITHDRAWN'} ? 'bv-badge-danger' : (${app.status.name() == 'NEEDS_MORE_INFORMATION'} ? 'bv-badge-warning' : 'bv-badge-info'))"
+                              th:text="${app.status}">PENDING</span>
+                    </td>
+                    <td>
+                        <a th:href="@{/super-admin/applications/{id}(id=${app.id})}" class="bv-btn bv-btn-primary bv-btn-sm">View Application</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="bv-pagination" th:if="${applicationsPage.totalPages > 1}">
+            <span class="bv-pagination-info"
+                  th:text="'Page ' + (${applicationsPage.page} + 1) + ' of ' + ${applicationsPage.totalPages}"></span>
+            <div class="bv-pagination-actions">
+                <a th:if="${applicationsPage.page > 0}"
+                   th:href="@{/super-admin(appPage=${applicationsPage.page - 1},appSearch=${appSearch},appStatus=${selectedAppStatus},sortBy=${sortBy},sortDir=${sortDir})}"
+                   class="bv-btn bv-btn-outline bv-btn-sm">Previous</a>
+                <a th:if="${!applicationsPage.last}"
+                   th:href="@{/super-admin(appPage=${applicationsPage.page + 1},appSearch=${appSearch},appStatus=${selectedAppStatus},sortBy=${sortBy},sortDir=${sortDir})}"
+                   class="bv-btn bv-btn-outline bv-btn-sm">Next</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="bv-grid-2">
+        <div class="bv-card">
+            <div class="bv-card-header">
+                <h2 class="bv-card-title">Create Organization Directly</h2>
+            </div>
+            <form th:action="@{/super-admin/organizations}" method="post">
+                <div class="bv-form-group">
+                    <label class="bv-label">Organization Name</label>
+                    <input class="bv-input" name="name" required placeholder="e.g., Horizon Manufacturing Employees Union">
+                </div>
+                <div class="bv-grid-2">
+                    <div class="bv-form-group">
+                        <label class="bv-label">Type</label>
+                        <select class="bv-select" name="organizationType" required>
+                            <option th:each="t : ${orgTypes}" th:value="${t}" th:text="${t.displayName}"></option>
+                        </select>
+                    </div>
+                    <div class="bv-form-group">
+                        <label class="bv-label">Contact Email</label>
+                        <input class="bv-input" name="contactEmail" type="email" required>
+                    </div>
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label">Location / Address</label>
+                    <input class="bv-input" name="address">
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label">Description</label>
+                    <textarea class="bv-textarea" name="description" rows="2"></textarea>
+                </div>
+                <button type="submit" class="bv-btn bv-btn-primary">Create Organization</button>
+            </form>
+        </div>
+
+        <div class="bv-card bv-card-emerald">
+            <div class="bv-card-header">
+                <h2 class="bv-card-title">Biometric Provider &amp; Staff Provisioning</h2>
+            </div>
+            <p style="font-size:0.88rem;color:var(--color-text-secondary);margin-top:0;">
+                Explicitly select the active biometric provider. Switching to <code>USB_FINGERPRINT</code> disables WebAuthn passkey verification
+                without silent fallback until hardware scanner support is connected.
+            </p>
+            <form th:action="@{/super-admin/biometric-provider}" method="post">
+                <div class="bv-form-group">
+                    <label class="bv-label">Active Biometric Provider</label>
+                    <select class="bv-select" name="providerType">
+                        <option th:each="p : ${providerTypes}" th:value="${p}" th:text="${p}" th:selected="${p == dashboard.activeProvider}"></option>
+                    </select>
+                </div>
+                <button type="submit" class="bv-btn bv-btn-primary">Update Biometric Provider</button>
+            </form>
+
+            <h3 class="bv-divider-subhead">Provision Staff for Approved Organization</h3>
+            <div th:if="${#lists.isEmpty(organizations)}" class="bv-empty-state">
+                No approved organizations exist yet. Approve an application above or create an organization first.
+            </div>
+            <form th:if="${!#lists.isEmpty(organizations)}"
+                  th:action="@{/super-admin/organizations/{id}/staff(id=${organizations[0].id})}"
+                  method="post" id="staffProvisionForm">
+                <div class="bv-grid-2">
+                    <div class="bv-form-group">
+                        <label class="bv-label">Organization</label>
+                        <select class="bv-select" id="staffOrgSelect" onchange="document.getElementById('staffProvisionForm').action='/super-admin/organizations/' + this.value + '/staff'">
+                            <option th:each="org : ${organizations}" th:value="${org.id}" th:text="${org.name}"></option>
+                        </select>
+                    </div>
+                    <div class="bv-form-group">
+                        <label class="bv-label">Role</label>
+                        <select class="bv-select" name="role">
+                            <option value="ELECTION_ADMIN">ELECTION_ADMIN</option>
+                            <option value="POLLING_OFFICER">POLLING_OFFICER</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="bv-grid-2">
+                    <div class="bv-form-group"><label class="bv-label" for="staffFullName">Full Name</label><input class="bv-input" id="staffFullName" name="fullName" placeholder="Full Name" required></div>
+                    <div class="bv-form-group"><label class="bv-label" for="staffEmail">Staff Email</label><input class="bv-input" id="staffEmail" name="email" type="email" placeholder="Staff Email" required></div>
+                </div>
+                <div class="bv-grid-3">
+                    <div class="bv-form-group"><label class="bv-label" for="staffMemberId">Staff ID</label><input class="bv-input" id="staffMemberId" name="memberIdentifier" placeholder="Staff ID" required></div>
+                    <div class="bv-form-group"><label class="bv-label" for="staffDept">Department</label><input class="bv-input" id="staffDept" name="department" placeholder="Department" required></div>
+                    <div class="bv-form-group"><label class="bv-label" for="staffDesig">Designation</label><input class="bv-input" id="staffDesig" name="designation" placeholder="Designation" required></div>
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label" for="staffPwd">Initial Password</label>
+                    <input class="bv-input" id="staffPwd" name="password" type="password" minlength="8" placeholder="Initial Password (min 8 chars)" required>
+                </div>
+                <button type="submit" class="bv-btn bv-btn-emerald bv-btn-sm">Provision Staff Account</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="bv-card bv-card-charcoal">
+        <div class="bv-card-header">
+            <h2 class="bv-card-title">Registered Organizations</h2>
+        </div>
+        <div th:if="${#lists.isEmpty(organizations)}" class="bv-empty-state">
+            No active or suspended organizations registered yet.
+        </div>
+        <div class="bv-table-wrap" th:if="${!#lists.isEmpty(organizations)}">
+            <table class="bv-table">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Contact Email</th>
+                    <th>Verification</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="org : ${organizations}">
+                    <td th:text="${org.id}">1</td>
+                    <td>
+                        <strong th:text="${org.name}">Org</strong>
+                        <div style="font-size:0.8rem;color:var(--bv-muted);" th:text="${org.address}">Address</div>
+                    </td>
+                    <td th:text="${org.organizationType.displayName}">Type</td>
+                    <td th:text="${org.contactEmail}">email</td>
+                    <td><span class="bv-badge bv-badge-info" th:text="${org.verificationStatus}">VERIFIED</span></td>
+                    <td>
+                        <span class="bv-badge"
+                              th:classappend="${org.status.name() == 'ACTIVE'} ? 'bv-badge-success' : 'bv-badge-danger'"
+                              th:text="${org.status}">ACTIVE</span>
+                    </td>
+                    <td>
+                        <form th:action="@{/super-admin/organizations/{id}/toggle-status(id=${org.id})}" method="post">
+                            <button type="submit" class="bv-btn bv-btn-outline bv-btn-sm"
+                                    th:text="${org.status.name() == 'ACTIVE'} ? 'Suspend' : 'Activate'">Toggle</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

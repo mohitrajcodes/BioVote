@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Published Results')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<main class="bv-container">
+    <div class="bv-page-header">
+        <div>
+            <h1 class="bv-page-title">Published Election Results</h1>
+            <p class="bv-page-subtitle">Scoped to results you are authorized to view under organization tenant and visibility policies.</p>
+        </div>
+    </div>
+
+    <div th:if="${#lists.isEmpty(elections)}" class="bv-empty-state">
+        No election results have been published yet.
+    </div>
+
+    <div class="bv-grid-2" th:if="${!#lists.isEmpty(elections)}">
+        <div class="bv-card bv-card-emerald" th:each="e : ${elections}">
+            <div class="bv-card-header">
+                <h2 class="bv-card-title" th:text="${e.title}">Election Title</h2>
+                <span class="bv-badge bv-badge-info">PUBLISHED</span>
+            </div>
+            <p style="font-size:0.9rem;color:var(--bv-slate);" th:text="${e.description}">Description</p>
+            <div style="font-size:0.86rem;color:var(--bv-muted);margin-bottom:1rem;">
+                <div><strong>Organization:</strong> <span th:text="${e.organizationName}">Org</span></div>
+                <div><strong>Turnout:</strong> <span th:text="${e.votesCastCount}">0</span> of <span th:text="${e.eligibleVoterCount}">0</span> eligible voters</div>
+            </div>
+            <a th:href="@{/results/{id}(id=${e.id})}" class="bv-btn bv-btn-primary bv-btn-sm">View Full Tally &amp; Charts</a>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

@@ -1,0 +1,14 @@
+spring:
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+biovote:
+  seed:
+    enabled: false
+  rate-limit:
+    auth-requests-per-minute: 500
+    biometric-requests-per-minute: 500

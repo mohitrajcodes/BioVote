@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My Organization & Settings')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<main class="bv-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="bv-page-header">
+        <div>
+            <h1 class="bv-page-title" th:text="${org.name}">Organization Name</h1>
+            <p class="bv-page-subtitle">
+                <span th:text="${org.organizationType.displayName}">Type</span> ·
+                Verification: <span class="bv-badge bv-badge-success" th:text="${org.verificationStatus}">VERIFIED</span> ·
+                Status: <span class="bv-badge bv-badge-info" th:text="${org.status}">ACTIVE</span>
+            </p>
+        </div>
+        <a th:href="@{/admin}" class="bv-btn bv-btn-outline bv-btn-sm">Back to Dashboard</a>
+    </div>
+
+    <div class="bv-grid-2">
+        <!-- Organization Profile (permitted fields only) -->
+        <div class="bv-card bv-card-navy-accent">
+            <div class="bv-card-header">
+                <h2 class="bv-card-title">Organization Profile</h2>
+            </div>
+            <form th:action="@{/admin/organization/profile}" method="post">
+                <input type="hidden" name="orgId" th:value="${org.id}">
+                <div class="bv-form-group">
+                    <label class="bv-label">Official Contact Email</label>
+                    <input class="bv-input" name="contactEmail" type="email" th:value="${org.contactEmail}" required>
+                </div>
+                <div class="bv-grid-2">
+                    <div class="bv-form-group">
+                        <label class="bv-label">Contact Phone</label>
+                        <input class="bv-input" name="contactPhone" th:value="${org.contactPhone}">
+                    </div>
+                    <div class="bv-form-group">
+                        <label class="bv-label">Website</label>
+                        <input class="bv-input" name="officialWebsite" th:value="${org.officialWebsite}">
+                    </div>
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label">Address</label>
+                    <input class="bv-input" name="address" th:value="${org.address}">
+                </div>
+                <div class="bv-grid-3">
+                    <div class="bv-form-group">
+                        <label class="bv-label">City</label>
+                        <input class="bv-input" name="city" th:value="${org.city}">
+                    </div>
+                    <div class="bv-form-group">
+                        <label class="bv-label">State</label>
+                        <input class="bv-input" name="state" th:value="${org.state}">
+                    </div>
+                    <div class="bv-form-group">
+                        <label class="bv-label">Country</label>
+                        <input class="bv-input" name="country" th:value="${org.country}">
+                    </div>
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label">Description</label>
+                    <textarea class="bv-textarea" name="description" rows="2" th:text="${org.description}"></textarea>
+                </div>
+                <button type="submit" class="bv-btn bv-btn-primary bv-btn-sm">Update Organization Profile</button>
+            </form>
+        </div>
+
+        <!-- Default Result Visibility Policy & Polling Officers -->
+        <div>
+            <div class="bv-card bv-card-amber">
+                <div class="bv-card-header">
+                    <h2 class="bv-card-title">Result Visibility Policy Defaults</h2>
+                </div>
+                <form th:action="@{/admin/organization/settings}" method="post">
+                    <input type="hidden" name="orgId" th:value="${org.id}">
+                    <div class="bv-form-group">
+                        <label class="bv-label">Default Visibility for New Elections</label>
+                        <select class="bv-select" name="defaultResultVisibility">
+                            <option th:each="v : ${visibilities}"
+                                    th:value="${v}"
+                                    th:text="${v.description}"
+                                    th:selected="${v == settings.defaultResultVisibility}"></option>
+                        </select>
+                    </div>
+                    <label class="bv-checkbox-row">
+                        <input type="checkbox" name="allowPublicResults" value="true" th:checked="${settings.allowPublicResults}">
+                        <span>Allow elections in this organization to opt into <code>PUBLIC</code> result pages</span>
+                    </label>
+                    <button type="submit" class="bv-btn bv-btn-primary bv-btn-sm">Save Visibility Policy</button>
+                </form>
+            </div>
+
+            <div class="bv-card bv-card-emerald">
+                <div class="bv-card-header">
+                    <h2 class="bv-card-title">Assign Polling Officer (Organization-Scoped)</h2>
+                </div>
+                <form th:action="@{/admin/organization/polling-officers}" method="post">
+                    <input type="hidden" name="orgId" th:value="${org.id}">
+                    <div class="bv-grid-2">
+                        <div class="bv-form-group"><label class="bv-label" for="poFullName">Officer Full Name</label><input class="bv-input" id="poFullName" name="fullName" placeholder="Officer Full Name" required></div>
+                        <div class="bv-form-group"><label class="bv-label" for="poEmail">Officer Email</label><input class="bv-input" id="poEmail" name="email" type="email" placeholder="Officer Email" required></div>
+                    </div>
+                    <div class="bv-grid-3">
+                        <div class="bv-form-group"><label class="bv-label" for="poStaffId">Staff ID</label><input class="bv-input" id="poStaffId" name="memberIdentifier" placeholder="Staff ID" required></div>
+                        <div class="bv-form-group"><label class="bv-label" for="poDept">Department</label><input class="bv-input" id="poDept" name="department" placeholder="Department" required></div>
+                        <div class="bv-form-group"><label class="bv-label" for="poRole">Polling Booth Role</label><input class="bv-input" id="poRole" name="designation" placeholder="Polling Booth Role" required></div>
+                    </div>
+                    <div class="bv-form-group">
+                        <label class="bv-label" for="poPwd">Initial Password</label>
+                        <input class="bv-input" id="poPwd" name="password" type="password" minlength="8" placeholder="Initial Password (min 8 chars)" required>
+                    </div>
+                    <button type="submit" class="bv-btn bv-btn-emerald bv-btn-sm">Create Polling Officer</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="bv-card bv-card-slate">
+        <div class="bv-card-header">
+            <h2 class="bv-card-title">Organization Administrative &amp; Polling Staff</h2>
+        </div>
+        <div class="bv-table-wrap">
+            <table class="bv-table">
+                <thead>
+                <tr>
+                    <th>Member ID</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Department</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="s : ${staffList}">
+                    <td th:text="${s.memberIdentifier}">ID</td>
+                    <td th:text="${s.fullName}">Name</td>
+                    <td th:text="${s.email}">email</td>
+                    <td th:text="${s.department}">Dept</td>
+                    <td><span class="bv-badge bv-badge-info" th:text="${s.role}">ROLE</span></td>
+                    <td><span class="bv-badge bv-badge-success" th:text="${s.accountStatus}">ACTIVE</span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

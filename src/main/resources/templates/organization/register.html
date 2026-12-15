@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Register Your Organization')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<main class="bv-container-narrow">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="bv-page-header">
+        <div>
+            <h1 class="bv-page-title">Organization Registration Application</h1>
+            <p class="bv-page-subtitle">
+                Apply to onboard your college, university, factory, company, or association onto BioVote.
+                Manual Super Admin verification is mandatory before activation.
+            </p>
+        </div>
+        <img th:src="@{/images/biovote-logo.png}" alt="BioVote — Your Vote. Your Voice." class="bv-header-logo">
+    </div>
+
+    <div class="bv-alert bv-alert-info" style="font-size:0.88rem;">
+        <strong>Verification Notice:</strong> Submitting this application does <strong>not</strong> immediately activate an organization
+        or grant administrative privileges. Our Super Admin will verify your institutional identity, contact details,
+        and supporting authorization documents manually.
+    </div>
+
+    <form th:action="@{/register-organization}" th:object="${orgForm}" method="post" enctype="multipart/form-data">
+        <!-- Section 1: Organization Information -->
+        <div class="bv-card bv-card-navy-accent">
+            <div class="bv-card-header">
+                <h2 class="bv-card-title">1. Organization Information</h2>
+            </div>
+
+            <div class="bv-grid-2">
+                <div class="bv-form-group">
+                    <label class="bv-label" for="organizationName">Official Organization Name *</label>
+                    <input class="bv-input" id="organizationName" th:field="*{organizationName}" required placeholder="e.g., Bengal College of Engineering and Technology">
+                    <div class="bv-field-error" th:if="${#fields.hasErrors('organizationName')}" th:errors="*{organizationName}"></div>
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label" for="organizationType">Organization Type *</label>
+                    <select class="bv-select" id="organizationType" th:field="*{organizationType}" required onchange="updateDocHint()">
+                        <option th:each="t : ${organizationTypes}"
+                                th:value="${t}"
+                                th:text="${t.displayName}"
+                                th:attr="data-hint=${t.documentRequirementHint}">Type</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="bv-grid-2">
+                <div class="bv-form-group">
+                    <label class="bv-label" for="registrationIdentifier">Official Registration / Affiliation ID (if applicable)</label>
+                    <input class="bv-input" id="registrationIdentifier" th:field="*{registrationIdentifier}" placeholder="e.g., AICTE-12345 / CIN-...">
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label" for="officialWebsite">Official Website</label>
+                    <input class="bv-input" id="officialWebsite" th:field="*{officialWebsite}" placeholder="https://www.bcetdgp.ac.in">
+                </div>
+            </div>
+
+            <div class="bv-grid-2">
+                <div class="bv-form-group">
+                    <label class="bv-label" for="officialEmail">Official Organization Email *</label>
+                    <input class="bv-input" id="officialEmail" type="email" th:field="*{officialEmail}" required placeholder="office@institution.edu">
+                    <div class="bv-field-error" th:if="${#fields.hasErrors('officialEmail')}" th:errors="*{officialEmail}"></div>
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label" for="officialPhone">Official Contact Number *</label>
+                    <input class="bv-input" id="officialPhone" th:field="*{officialPhone}" required placeholder="+91-343-2532606">
+                    <div class="bv-field-error" th:if="${#fields.hasErrors('officialPhone')}" th:errors="*{officialPhone}"></div>
+                </div>
+            </div>
+
+            <div class="bv-grid-3">
+                <div class="bv-form-group">
+                    <label class="bv-label" for="country">Country *</label>
+                    <input class="bv-input" id="country" th:field="*{country}" required placeholder="India">
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label" for="state">State / Province *</label>
+                    <input class="bv-input" id="state" th:field="*{state}" required placeholder="West Bengal">
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label" for="city">City *</label>
+                    <input class="bv-input" id="city" th:field="*{city}" required placeholder="Durgapur">
+                </div>
+            </div>
+
+            <div class="bv-form-group">
+                <label class="bv-label" for="address">Complete Street Address *</label>
+                <input class="bv-input" id="address" th:field="*{address}" required placeholder="Bidhannagar, Durgapur - 713212">
+            </div>
+
+            <div class="bv-form-group" style="margin-bottom:0;">
+                <label class="bv-label" for="description">Organization Description</label>
+                <textarea class="bv-textarea" id="description" th:field="*{description}" rows="2" placeholder="Briefly describe your institution and election scope..."></textarea>
+            </div>
+        </div>
+
+        <!-- Section 2: Authorized Representative Information -->
+        <div class="bv-card bv-card-blue">
+            <div class="bv-card-header">
+                <h2 class="bv-card-title">2. Authorized Representative &amp; Initial Admin Account</h2>
+            </div>
+
+            <div class="bv-grid-2">
+                <div class="bv-form-group">
+                    <label class="bv-label" for="representativeName">Full Name *</label>
+                    <input class="bv-input" id="representativeName" th:field="*{representativeName}" required>
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label" for="representativeDesignation">Designation / Title *</label>
+                    <input class="bv-input" id="representativeDesignation" th:field="*{representativeDesignation}" required placeholder="e.g., Principal / Dean / Chief Election Officer">
+                </div>
+            </div>
+
+            <div class="bv-grid-2">
+                <div class="bv-form-group">
+                    <label class="bv-label" for="representativeEmail">Representative Official Email (becomes Admin login) *</label>
+                    <input class="bv-input" id="representativeEmail" type="email" th:field="*{representativeEmail}" required>
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label" for="representativePhone">Representative Contact Number *</label>
+                    <input class="bv-input" id="representativePhone" th:field="*{representativePhone}" required>
+                </div>
+            </div>
+
+            <div class="bv-grid-2">
+                <div class="bv-form-group">
+                    <label class="bv-label" for="relationshipToOrg">Relationship with Organization *</label>
+                    <input class="bv-input" id="relationshipToOrg" th:field="*{relationshipToOrg}" required placeholder="e.g., Full-time Faculty / Registrar / HR Director">
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label" for="representativeIdDetails">Institutional / Official ID Reference (non-sensitive summary)</label>
+                    <input class="bv-input" id="representativeIdDetails" th:field="*{representativeIdDetails}" placeholder="e.g., Employee ID EMP-2041 (do not enter sensitive numbers)">
+                </div>
+            </div>
+
+            <div class="bv-form-group">
+                <label class="bv-label" for="authorizationExplanation">Explanation of Authorization *</label>
+                <textarea class="bv-textarea" id="authorizationExplanation" th:field="*{authorizationExplanation}" rows="3" required
+                          placeholder="Explain how you are authorized by the institution's leadership to administer BioVote elections..."></textarea>
+            </div>
+
+            <div class="bv-grid-2" sec:authorize="isAnonymous()">
+                <div class="bv-form-group">
+                    <label class="bv-label" for="accountPassword">Account Password (min 8 chars) *</label>
+                    <div class="bv-input-group">
+                        <input class="bv-input" id="accountPassword" type="password" th:field="*{accountPassword}" minlength="8" required>
+                        <button type="button" class="bv-btn bv-btn-outline bv-btn-sm" data-toggle-password="accountPassword">Show</button>
+                    </div>
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label" for="confirmAccountPassword">Confirm Password *</label>
+                    <div class="bv-input-group">
+                        <input class="bv-input" id="confirmAccountPassword" type="password" th:field="*{confirmAccountPassword}" minlength="8" required>
+                        <button type="button" class="bv-btn bv-btn-outline bv-btn-sm" data-toggle-password="confirmAccountPassword">Show</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 3: Supporting Documents -->
+        <div class="bv-card bv-card-amber">
+            <div class="bv-card-header">
+                <h2 class="bv-card-title">3. Supporting Authorization Documents</h2>
+            </div>
+
+            <div class="bv-alert bv-alert-warning" id="docRequirementHint" style="font-size:0.86rem;">
+                Recommended evidence for selected organization type: Institutional authorization letter and registration/accreditation proof.
+            </div>
+
+            <p style="font-size:0.86rem;color:var(--bv-muted);margin-top:0;">
+                Accepted formats: <strong>PDF, PNG, JPG/JPEG</strong> (max 5 MB per file). Files are stored privately and never exposed via public URLs.
+            </p>
+
+            <div class="bv-grid-2">
+                <div class="bv-form-group">
+                    <label class="bv-label" for="docType1">Primary Document Type *</label>
+                    <select class="bv-select" id="docType1" name="documentTypes" required>
+                        <option th:each="dt : ${documentTypes}" th:value="${dt}" th:text="${dt.displayName}"></option>
+                    </select>
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label" for="docFile1">Primary Supporting File (PDF/PNG/JPG) *</label>
+                    <input class="bv-input" id="docFile1" name="files" type="file" accept=".pdf,.png,.jpg,.jpeg" required>
+                </div>
+            </div>
+
+            <div class="bv-grid-2">
+                <div class="bv-form-group" style="margin-bottom:0;">
+                    <label class="bv-label" for="docType2">Secondary Document Type (Optional)</label>
+                    <select class="bv-select" id="docType2" name="documentTypes">
+                        <option th:each="dt : ${documentTypes}" th:value="${dt}" th:text="${dt.displayName}"></option>
+                    </select>
+                </div>
+                <div class="bv-form-group" style="margin-bottom:0;">
+                    <label class="bv-label" for="docFile2">Secondary Supporting File (Optional)</label>
+                    <input class="bv-input" id="docFile2" name="files" type="file" accept=".pdf,.png,.jpg,.jpeg">
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="bv-btn bv-btn-primary bv-btn-lg">Submit Organization Application</button>
+    </form>
+</main>
+
+<script>
+    function updateDocHint() {
+        const sel = document.getElementById('organizationType');
+        const hintEl = document.getElementById('docRequirementHint');
+        if (!sel || !hintEl) return;
+        const opt = sel.options[sel.selectedIndex];
+        const hint = opt ? opt.getAttribute('data-hint') : '';
+        if (hint) {
+            hintEl.textContent = 'Required/Recommended Evidence for ' + opt.text + ': ' + hint;
+        }
+    }
+    document.addEventListener('DOMContentLoaded', updateDocHint);
+</script>
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

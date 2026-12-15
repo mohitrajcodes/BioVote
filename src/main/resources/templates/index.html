@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Modern Biometric-Authenticated Elections')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<section class="bv-hero">
+    <div class="bv-hero-inner">
+        <div class="bv-hero-content">
+            <h1>Modern elections. Verified participation. Confidential ballots.</h1>
+            <p class="bv-hero-lead">
+                BioVote is a multi-tenant election platform for universities, schools, factories, and
+                associations — uniting manual organization verification, supervised polling booths, and
+                anonymous ballot storage.
+            </p>
+            <div class="bv-hero-actions">
+                <a sec:authorize="isAnonymous()" th:href="@{/register-organization}" class="bv-btn bv-btn-primary">Register Your Organization</a>
+                <a sec:authorize="isAnonymous()" th:href="@{/register}" class="bv-btn bv-btn-emerald">Register as Voter</a>
+                <a sec:authorize="hasRole('POLLING_OFFICER')" th:href="@{/booth}" class="bv-btn bv-btn-primary">Open Polling Station</a>
+                <a th:href="@{/results}" class="bv-hero-text-link">Published Results &rarr;</a>
+            </div>
+            <div class="bv-hero-highlights">
+                <div class="bv-hero-highlight">
+                    <div class="bv-hero-highlight-head">
+                        <svg class="bv-civic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+                        <span class="bv-hero-highlight-title">Booth-Supervised Voting</span>
+                    </div>
+                    <span class="bv-hero-highlight-desc">Single-use sessions authorized in person by polling officers.</span>
+                </div>
+                <div class="bv-hero-highlight">
+                    <div class="bv-hero-highlight-head">
+                        <svg class="bv-civic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/></svg>
+                        <span class="bv-hero-highlight-title">Station Accountability</span>
+                    </div>
+                    <span class="bv-hero-highlight-desc">Unique officer assignment and dedicated voter roll per booth.</span>
+                </div>
+                <div class="bv-hero-highlight">
+                    <div class="bv-hero-highlight-head">
+                        <svg class="bv-civic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+                        <span class="bv-hero-highlight-title">Tamper-Aware Audit Log</span>
+                    </div>
+                    <span class="bv-hero-highlight-desc">Lifecycle events logged strictly without voter choices.</span>
+                </div>
+            </div>
+        </div>
+
+        <aside class="bv-hero-panel" aria-label="Trust and Governance Safeguards">
+            <div class="bv-hero-panel-head">
+                <span class="bv-hero-panel-eyebrow">Verified Trust Architecture</span>
+                <h3>Trust &amp; Governance Safeguards</h3>
+                <p class="bv-hero-panel-intro">
+                    Biometric verification runs natively via <strong>Touch ID / Device Passkeys (WebAuthn FIDO2)</strong> — no external scanner required.
+                </p>
+            </div>
+            <ul class="bv-safeguard-list">
+                <li class="bv-safeguard-item bv-safeguard-emerald">
+                    <strong>Manual Organization Verification</strong>
+                    <span>Super Admin reviews institutional authority before activation.</span>
+                </li>
+                <li class="bv-safeguard-item bv-safeguard-olive">
+                    <strong>Strict Multi-Tenant Isolation</strong>
+                    <span>Voters, booths, elections, and logs stay isolated per tenant.</span>
+                </li>
+                <li class="bv-safeguard-item bv-safeguard-gold">
+                    <strong>Controlled Result Visibility</strong>
+                    <span>Results default to private until published under org policy.</span>
+                </li>
+                <li class="bv-safeguard-item bv-safeguard-terracotta">
+                    <strong>Anonymous Secret-Ballot Storage</strong>
+                    <span>Ballots carry zero voter identifiers, keeping choices unlinked.</span>
+                </li>
+            </ul>
+            <div class="bv-hero-panel-foot">
+                <span>Single-use tokens</span>
+                <span>Booth-only casting</span>
+                <span>Zero template storage</span>
+            </div>
+        </aside>
+    </div>
+</section>
+
+<main class="bv-container">
+    <div class="bv-section-head">
+        <div>
+            <h2 id="how-biovote-works" class="bv-section-title">How BioVote Works</h2>
+            <p class="bv-section-subtitle">Four controlled stages from organization approval through anonymous ballot tallying.</p>
+        </div>
+    </div>
+    <div class="bv-grid-4">
+        <div class="bv-card bv-card-amber bv-step-card">
+            <div>
+                <div class="bv-step-top">
+                    <span class="bv-badge bv-badge-warning">Step 1 · Review</span>
+                    <span class="bv-step-num" aria-hidden="true">01</span>
+                </div>
+                <h3 class="bv-card-title" style="margin-top:0.7rem;">Organization Onboarding</h3>
+            </div>
+            <p style="font-size:0.9rem;color:var(--bv-slate);margin:0;">
+                Authorized representatives apply with supporting letters/certificates. The Super Admin manually verifies authority before activation.
+            </p>
+        </div>
+        <div class="bv-card bv-card-blue bv-step-card">
+            <div>
+                <div class="bv-step-top">
+                    <span class="bv-badge bv-badge-info">Step 2 · Passkey</span>
+                    <span class="bv-step-num" aria-hidden="true">02</span>
+                </div>
+                <h3 class="bv-card-title" style="margin-top:0.7rem;">Voter Verification</h3>
+            </div>
+            <p style="font-size:0.9rem;color:var(--bv-slate);margin:0;">
+                Students or employees register under their approved organization and enroll a Touch ID or device passkey once verified.
+            </p>
+        </div>
+        <div class="bv-card bv-card-emerald bv-step-card">
+            <div>
+                <div class="bv-step-top">
+                    <span class="bv-badge bv-badge-success">Step 3 · Authorize</span>
+                    <span class="bv-step-num" aria-hidden="true">03</span>
+                </div>
+                <h3 class="bv-card-title" style="margin-top:0.7rem;">One-Time Authorization</h3>
+            </div>
+            <p style="font-size:0.9rem;color:var(--bv-slate);margin:0;">
+                At the booth, eligibility and biometric verification issue a hashed single-use anonymous token.
+            </p>
+        </div>
+        <div class="bv-card bv-card-navy-accent bv-step-card">
+            <div>
+                <div class="bv-step-top">
+                    <span class="bv-badge bv-badge-navy">Step 4 · Ballot</span>
+                    <span class="bv-step-num" aria-hidden="true">04</span>
+                </div>
+                <h3 class="bv-card-title" style="margin-top:0.7rem;">Secret Ballot &amp; Controlled Results</h3>
+            </div>
+            <p style="font-size:0.9rem;color:var(--bv-slate);margin:0;">
+                Ballots are recorded anonymously. Results publish under strict organization visibility policies.
+            </p>
+        </div>
+    </div>
+
+    <div class="bv-grid-2">
+        <div class="bv-card bv-card-navy" id="security-privacy">
+            <div class="bv-card-header">
+                <h3 class="bv-card-title">Security &amp; Multi-Tenant Privacy</h3>
+                <span class="bv-badge bv-badge-success">Audit Enforced</span>
+            </div>
+            <ul class="bv-feature-list">
+                <li><div><strong>Organization Tenant Boundaries:</strong> Voters, admins, and polling officers can only access records within their verified organization.</div></li>
+                <li><div><strong>Separation of Identity and Ballot:</strong> <code>ballots</code> and <code>voting_authorizations</code> never store voter foreign keys.</div></li>
+                <li><div><strong>No Silent Hardware Fallback:</strong> Hardware mode rejects verification if a physical scanner is absent.</div></li>
+                <li><div><strong>Tamper-Resistant Audit Trail:</strong> Every approval, review, and election action is audited without logging secrets or choices.</div></li>
+            </ul>
+        </div>
+
+        <div class="bv-card bv-card-charcoal">
+            <div class="bv-card-header">
+                <h3 class="bv-card-title">Eligible Institutions &amp; Scopes</h3>
+                <span class="bv-badge bv-badge-warning">Manual Verification</span>
+            </div>
+            <p style="font-size:0.92rem;color:var(--bv-slate);margin-top:0;">
+                Register your institution today through our manual verification workflow:
+            </p>
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem;">
+                <span class="bv-badge bv-badge-navy">Educational Institutions</span>
+                <span class="bv-badge bv-badge-info">Universities &amp; Schools</span>
+                <span class="bv-badge bv-badge-success">Factories</span>
+                <span class="bv-badge bv-badge-neutral">Companies</span>
+                <span class="bv-badge bv-badge-warning">Employee Associations</span>
+                <span class="bv-badge bv-badge-danger">Student Associations</span>
+            </div>
+            <a sec:authorize="isAnonymous()" th:href="@{/register-organization}" class="bv-btn bv-btn-primary bv-btn-sm">
+                Start Organization Application
+            </a>
+        </div>
+    </div>
+
+    <div class="bv-card bv-card-emerald" th:if="${!#lists.isEmpty(publishedElections)}">
+        <div class="bv-card-header">
+            <h3 class="bv-card-title">Published Election Results</h3>
+            <a th:href="@{/results}" class="bv-btn bv-btn-outline bv-btn-sm">All Accessible Results</a>
+        </div>
+        <div class="bv-table-wrap">
+            <table class="bv-table">
+                <thead>
+                <tr>
+                    <th>Election</th>
+                    <th>Organization</th>
+                    <th>Category</th>
+                    <th>Visibility</th>
+                    <th>Participation</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="e : ${publishedElections}">
+                    <td th:text="${e.title}">Election Title</td>
+                    <td th:text="${e.organizationName}">Organization</td>
+                    <td th:text="${e.categoryDisplayName}">Category</td>
+                    <td><span class="bv-badge bv-badge-neutral" th:text="${e.resultVisibility}">PUBLIC</span></td>
+                    <td><span th:text="${e.votesCastCount}">0</span> / <span th:text="${e.eligibleVoterCount}">0</span> voters</td>
+                    <td><a class="bv-btn bv-btn-primary bv-btn-sm" th:href="@{/results/{id}(id=${e.id})}">View Tally</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: homeFooter}"></div>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Admin Dashboard')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<main class="bv-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="bv-page-header">
+        <div>
+            <h1 class="bv-page-title"
+                th:text="${dashboard.organization != null} ? ${dashboard.organization.name} + ' — Admin Console' : 'Platform Election Oversight'">
+                Election Administration Console
+            </h1>
+            <p class="bv-page-subtitle" th:if="${dashboard.organization != null}">
+                <span th:text="${dashboard.organization.organizationType.displayName}">Type</span> ·
+                Verification: <span class="bv-badge bv-badge-success" th:text="${dashboard.organization.verificationStatus}">VERIFIED</span> ·
+                Status: <span class="bv-badge bv-badge-info" th:text="${dashboard.organization.status}">ACTIVE</span>
+            </p>
+            <p class="bv-page-subtitle" th:if="${dashboard.organization == null}">
+                Platform-wide oversight across all verified organizations.
+            </p>
+        </div>
+        <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+            <a th:if="${dashboard.organization != null}" th:href="@{/admin/organization}" class="bv-btn bv-btn-outline">Org Profile &amp; Visibility</a>
+            <a th:href="@{/admin/voters}" class="bv-btn bv-btn-outline">Manage Voters</a>
+            <a th:href="@{/admin/elections}" class="bv-btn bv-btn-primary">Manage Elections</a>
+        </div>
+    </div>
+
+    <div class="bv-grid-4">
+        <div class="bv-stat-card bv-stat-navy">
+            <div class="bv-stat-label">Registered Voters</div>
+            <div class="bv-stat-value" th:text="${dashboard.totalVoters}">0</div>
+        </div>
+        <div class="bv-stat-card bv-stat-emerald">
+            <div class="bv-stat-label">Verified Voters</div>
+            <div class="bv-stat-value" th:text="${dashboard.verifiedVoters}">0</div>
+        </div>
+        <div class="bv-stat-card bv-stat-amber">
+            <div class="bv-stat-label">Pending Approval</div>
+            <div class="bv-stat-value" th:text="${dashboard.pendingVoters}">0</div>
+        </div>
+        <div class="bv-stat-card bv-stat-blue">
+            <div class="bv-stat-label">Active Elections</div>
+            <div class="bv-stat-value" th:text="${dashboard.activeElections}">0</div>
+        </div>
+    </div>
+
+    <div class="bv-grid-2">
+        <div class="bv-card bv-card-blue">
+            <div class="bv-card-header">
+                <h2 class="bv-card-title">Election Turnout Overview</h2>
+                <span class="bv-badge bv-badge-info">Aggregate Turnout Only</span>
+            </div>
+            <canvas id="adminTurnoutChart" height="210"></canvas>
+        </div>
+
+        <div class="bv-card bv-card-navy">
+            <div class="bv-card-header">
+                <h2 class="bv-card-title">Election Lifecycle Summary</h2>
+                <a th:href="@{/admin/elections}" class="bv-btn bv-btn-outline-light bv-btn-sm">All Elections</a>
+            </div>
+            <div class="bv-kv-list">
+                <div th:if="${isSuperAdmin}" class="bv-kv-row"><span class="bv-kv-key">Organizations</span><strong class="bv-kv-val" th:text="${dashboard.totalOrganizations}">0</strong></div>
+                <div class="bv-kv-row"><span class="bv-kv-key">Total Elections</span><strong class="bv-kv-val" th:text="${dashboard.totalElections}">0</strong></div>
+                <div class="bv-kv-row"><span class="bv-kv-key">Enrolled Biometrics</span><strong class="bv-kv-val" th:text="${dashboard.enrolledBiometrics}">0</strong></div>
+                <div class="bv-kv-row"><span class="bv-kv-key">Draft / Scheduled Elections</span><strong class="bv-kv-val" th:text="${dashboard.scheduledElections}">0</strong></div>
+                <div class="bv-kv-row"><span class="bv-kv-key">Closed Elections (Awaiting Publish)</span><strong class="bv-kv-val" th:text="${dashboard.closedElections}">0</strong></div>
+                <div class="bv-kv-row"><span class="bv-kv-key">Published Elections</span><strong class="bv-kv-val" th:text="${dashboard.publishedElections}">0</strong></div>
+                <div class="bv-kv-row"><span class="bv-kv-key">Biometric Provider</span><strong class="bv-kv-val" th:text="${dashboard.activeProvider}">SIMULATED</strong></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bv-card bv-card-charcoal">
+        <div class="bv-card-header">
+            <h2 class="bv-card-title">Recent Organization Audit Activity</h2>
+            <a th:href="@{/admin/audit-logs}" class="bv-btn bv-btn-outline bv-btn-sm">Full Audit Log</a>
+        </div>
+        <div class="bv-table-wrap">
+            <table class="bv-table">
+                <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Actor</th>
+                    <th>Action</th>
+                    <th>Entity</th>
+                    <th>Outcome</th>
+                    <th>Details</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(dashboard.recentAuditLogs)}">
+                    <td colspan="6" class="bv-empty-cell">No audit activity recorded yet.</td>
+                </tr>
+                <tr th:each="log : ${dashboard.recentAuditLogs}">
+                    <td style="white-space:nowrap;font-size:0.82rem;" th:text="${#temporals.format(log.timestamp, 'yyyy-MM-dd HH:mm')}">time</td>
+                    <td th:text="${log.actorEmail != null ? log.actorEmail : 'system'}">actor</td>
+                    <td><code th:text="${log.action}">ACTION</code></td>
+                    <td th:text="${log.entityType} + ' #' + ${log.entityReference}">entity</td>
+                    <td>
+                        <span class="bv-badge"
+                              th:classappend="${log.outcome.name() == 'SUCCESS'} ? 'bv-badge-success' : 'bv-badge-danger'"
+                              th:text="${log.outcome}">SUCCESS</span>
+                    </td>
+                    <td style="font-size:0.82rem;color:var(--bv-muted);" th:text="${log.metadata}">meta</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script th:src="@{/js/biovote-charts.js}"></script>
+<script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', function () {
+        const labels = /*[[${dashboard.elections.![title]}]]*/ [];
+        const votes = /*[[${dashboard.elections.![votesCastCount]}]]*/ [];
+        window.BioVoteCharts.renderBarChart('adminTurnoutChart', labels, votes, 'Votes Cast');
+    });
+</script>
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

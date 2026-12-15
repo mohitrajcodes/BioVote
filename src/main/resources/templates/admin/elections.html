@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Election Management')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<main class="bv-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="bv-page-header">
+        <div>
+            <h1 class="bv-page-title">Election Management</h1>
+            <p class="bv-page-subtitle">Configure elections, candidates, eligible voters, and lifecycle transitions.</p>
+        </div>
+    </div>
+
+    <div class="bv-grid-2">
+        <div class="bv-card bv-card-blue">
+            <div class="bv-card-header">
+                <h2 class="bv-card-title">Create New Election</h2>
+            </div>
+            <form th:action="@{/admin/elections}" method="post">
+                <div class="bv-form-group" sec:authorize="hasRole('SUPER_ADMIN')">
+                    <label class="bv-label" for="orgId">Organization</label>
+                    <select class="bv-select" id="orgId" name="organizationId" required>
+                        <option th:each="org : ${organizations}" th:value="${org.id}" th:text="${org.name}"></option>
+                    </select>
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label" for="title">Election Title</label>
+                    <input class="bv-input" id="title" name="title" required placeholder="e.g., BCET CSE-B Class Representative Election">
+                </div>
+                <div class="bv-grid-2">
+                    <div class="bv-form-group">
+                        <label class="bv-label" for="category">Category</label>
+                        <select class="bv-select" id="category" name="category" required>
+                            <option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat.displayName}"></option>
+                        </select>
+                    </div>
+                    <div class="bv-form-group">
+                        <label class="bv-label" for="resultVisibility">Result Visibility Policy</label>
+                        <select class="bv-select" id="resultVisibility" name="resultVisibility">
+                            <option th:each="v : ${visibilities}" th:value="${v}" th:text="${v.name() + ' — ' + v.description}"></option>
+                        </select>
+                    </div>
+                </div>
+                <div class="bv-grid-2">
+                    <div class="bv-form-group">
+                        <label class="bv-label" for="startTime">Start Time</label>
+                        <input class="bv-input" id="startTime" name="startTime" type="datetime-local" required>
+                    </div>
+                    <div class="bv-form-group">
+                        <label class="bv-label" for="endTime">End Time</label>
+                        <input class="bv-input" id="endTime" name="endTime" type="datetime-local" required>
+                    </div>
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label" for="description">Description</label>
+                    <textarea class="bv-textarea" id="description" name="description" rows="2"></textarea>
+                </div>
+                <button type="submit" class="bv-btn bv-btn-primary">Create Election (DRAFT)</button>
+            </form>
+        </div>
+
+        <div class="bv-card bv-card-slate">
+            <div class="bv-card-header">
+                <h2 class="bv-card-title">Filter Elections</h2>
+            </div>
+            <form th:action="@{/admin/elections}" method="get">
+                <div class="bv-form-group">
+                    <label class="bv-label" for="filterSearch">Search Title</label>
+                    <input class="bv-input" id="filterSearch" name="search" th:value="${search}" placeholder="Search elections...">
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label" for="filterStatus">Status</label>
+                    <select class="bv-select" id="filterStatus" name="status">
+                        <option value="">All Statuses</option>
+                        <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}" th:selected="${s == selectedStatus}"></option>
+                    </select>
+                </div>
+                <div style="display:flex;gap:0.5rem;">
+                    <button type="submit" class="bv-btn bv-btn-primary">Apply Filter</button>
+                    <a th:href="@{/admin/elections}" class="bv-btn bv-btn-outline">Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="bv-card bv-card-navy-accent">
+        <div class="bv-card-header">
+            <h2 class="bv-card-title">Elections Directory</h2>
+        </div>
+        <div class="bv-table-wrap">
+            <table class="bv-table">
+                <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Visibility</th>
+                    <th>Status</th>
+                    <th>Candidates</th>
+                    <th>Eligible / Votes</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(elections)}">
+                    <td colspan="7" class="bv-empty-cell">No elections found.</td>
+                </tr>
+                <tr th:each="e : ${elections}">
+                    <td>
+                        <strong th:text="${e.title}">Title</strong>
+                        <div style="font-size:0.8rem;color:var(--bv-muted);" th:text="${e.organizationName}">Org</div>
+                    </td>
+                    <td th:text="${e.categoryDisplayName}">Category</td>
+                    <td><span class="bv-badge bv-badge-neutral" th:text="${e.resultVisibility}">PRIVATE</span></td>
+                    <td>
+                        <span class="bv-badge"
+                              th:classappend="${e.status.name() == 'OPEN'} ? 'bv-badge-success' : (${e.status.name() == 'RESULTS_PUBLISHED'} ? 'bv-badge-info' : (${e.status.name() == 'CANCELLED'} ? 'bv-badge-danger' : 'bv-badge-warning'))"
+                              th:text="${e.status}">DRAFT</span>
+                    </td>
+                    <td th:text="${e.candidateCount}">0</td>
+                    <td><span th:text="${e.eligibleVoterCount}">0</span> eligible · <strong th:text="${e.votesCastCount}">0</strong> voted</td>
+                    <td>
+                        <a th:href="@{/admin/elections/{id}(id=${e.id})}" class="bv-btn bv-btn-primary bv-btn-sm">Configure &amp; Monitor</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

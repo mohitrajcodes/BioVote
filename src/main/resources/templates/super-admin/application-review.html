@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Review Organization Application')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<main class="bv-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="bv-page-header">
+        <div>
+            <h1 class="bv-page-title" th:text="${app.organizationName}">Organization Name</h1>
+            <p class="bv-page-subtitle">
+                Application Reference: <code th:text="${app.applicationReference}">APP-2026</code> ·
+                <span th:text="${app.organizationTypeDisplay}">Type</span> ·
+                Submitted <span th:text="${#temporals.format(app.submittedAt, 'yyyy-MM-dd HH:mm')}">date</span>
+            </p>
+        </div>
+        <div style="display:flex;gap:0.65rem;align-items:center;">
+            <span class="bv-badge"
+                  th:classappend="${app.status.name() == 'APPROVED'} ? 'bv-badge-success' : (${app.status.name() == 'REJECTED' or app.status.name() == 'WITHDRAWN'} ? 'bv-badge-danger' : (${app.status.name() == 'NEEDS_MORE_INFORMATION'} ? 'bv-badge-warning' : 'bv-badge-info'))"
+                  th:text="${app.status}">PENDING</span>
+            <a th:href="@{/super-admin}" class="bv-btn bv-btn-outline bv-btn-sm">Back to Platform Admin</a>
+        </div>
+    </div>
+
+    <div th:if="${app.duplicateFlag}" class="bv-alert bv-alert-warning">
+        <strong>Potential Duplicate Detected (Manual Review Required):</strong>
+        <span th:text="${app.duplicateNotes}">Duplicate details</span>
+    </div>
+
+    <div class="bv-grid-2">
+        <!-- Organization Details -->
+        <div class="bv-card">
+            <div class="bv-card-header">
+                <h2 class="bv-card-title">Organization Information</h2>
+            </div>
+            <div class="bv-kv-list">
+                <div class="bv-kv-row"><span class="bv-kv-key">Name</span><span class="bv-kv-val" th:text="${app.organizationName}">Name</span></div>
+                <div class="bv-kv-row"><span class="bv-kv-key">Type</span><span class="bv-kv-val" th:text="${app.organizationTypeDisplay}">Type</span></div>
+                <div class="bv-kv-row"><span class="bv-kv-key">Registration / Affiliation ID</span><span class="bv-kv-val" th:text="${app.registrationIdentifier != null ? app.registrationIdentifier : '-'}">-</span></div>
+                <div class="bv-kv-row"><span class="bv-kv-key">Website</span><span class="bv-kv-val" th:text="${app.officialWebsite != null ? app.officialWebsite : '-'}">-</span></div>
+                <div class="bv-kv-row"><span class="bv-kv-key">Official Email</span><span class="bv-kv-val" th:text="${app.officialEmail}">email</span></div>
+                <div class="bv-kv-row"><span class="bv-kv-key">Official Phone</span><span class="bv-kv-val" th:text="${app.officialPhone}">phone</span></div>
+                <div class="bv-kv-row"><span class="bv-kv-key">Address</span><span class="bv-kv-val" th:text="${app.address + ', ' + app.city + ', ' + app.state + ', ' + app.country}">addr</span></div>
+                <div class="bv-kv-row"><span class="bv-kv-key">Description</span><span class="bv-kv-val" th:text="${app.description != null ? app.description : '-'}">desc</span></div>
+            </div>
+        </div>
+
+        <!-- Applicant / Representative Details -->
+        <div class="bv-card">
+            <div class="bv-card-header">
+                <h2 class="bv-card-title">Authorized Representative Details</h2>
+            </div>
+            <div class="bv-kv-list">
+                <div class="bv-kv-row"><span class="bv-kv-key">Full Name</span><span class="bv-kv-val" th:text="${app.representativeName}">Name</span></div>
+                <div class="bv-kv-row"><span class="bv-kv-key">Designation</span><span class="bv-kv-val" th:text="${app.representativeDesignation}">Desig</span></div>
+                <div class="bv-kv-row"><span class="bv-kv-key">Admin Account Email</span><span class="bv-kv-val" th:text="${app.representativeEmail}">rep@org</span></div>
+                <div class="bv-kv-row"><span class="bv-kv-key">Contact Phone</span><span class="bv-kv-val" th:text="${app.representativePhone}">phone</span></div>
+                <div class="bv-kv-row"><span class="bv-kv-key">Relationship to Org</span><span class="bv-kv-val" th:text="${app.relationshipToOrg}">rel</span></div>
+                <div class="bv-kv-row"><span class="bv-kv-key">ID Reference Summary</span><span class="bv-kv-val" th:text="${app.representativeIdDetails != null ? app.representativeIdDetails : '-'}">-</span></div>
+            </div>
+            <div style="margin-top:0.85rem;font-size:0.9rem;">
+                <strong>Claimed Authorization Explanation</strong>
+                <div class="bv-prose-box" th:text="${app.authorizationExplanation}">Explanation</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Supporting Documents (Authenticated access only) -->
+    <div class="bv-card">
+        <div class="bv-card-header">
+            <h2 class="bv-card-title">Supporting Authorization Documents</h2>
+            <span class="bv-badge bv-badge-neutral">Authenticated Access Only</span>
+        </div>
+        <div class="bv-table-wrap">
+            <table class="bv-table">
+                <thead>
+                <tr>
+                    <th>Document Type</th>
+                    <th>Filename</th>
+                    <th>Content Type</th>
+                    <th>Size</th>
+                    <th>Uploaded</th>
+                    <th>Inspect</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="doc : ${app.documents}">
+                    <td th:text="${doc.documentTypeDisplay}">Type</td>
+                    <td th:text="${doc.originalFilename}">doc.pdf</td>
+                    <td th:text="${doc.contentType}">application/pdf</td>
+                    <td th:text="${(doc.fileSize / 1024) + ' KB'}">20 KB</td>
+                    <td style="font-size:0.84rem;" th:text="${#temporals.format(doc.uploadedAt, 'yyyy-MM-dd HH:mm')}">date</td>
+                    <td>
+                        <a class="bv-btn bv-btn-primary bv-btn-sm"
+                           th:href="@{/api/v1/organization-applications/{aid}/documents/{did}(aid=${app.id},did=${doc.id})}">Download &amp; Inspect</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Manual Verification & Decision Controls -->
+    <div class="bv-card" th:if="${!app.status.finalized}">
+        <div class="bv-card-header">
+            <h2 class="bv-card-title">Mandatory Manual Verification Checklist &amp; Decision</h2>
+        </div>
+
+        <div class="bv-alert bv-alert-info" style="font-size:0.86rem;">
+            An email address, domain name, or uploaded file alone is <strong>never</strong> sufficient proof of authorization.
+            Complete every manual check below and document how authority was independently verified before approving.
+        </div>
+
+        <form id="manualReviewForm"
+              th:action="@{/super-admin/applications/{id}/approve(id=${app.id})}"
+              method="post">
+            <div class="bv-checklist">
+                <label class="bv-checklist-item">
+                    <input type="checkbox" name="orgIdentityVerified" value="true">
+                    <span><strong>1. Organization identity verified</strong> (matched official registry / institutional directory)</span>
+                </label>
+                <label class="bv-checklist-item">
+                    <input type="checkbox" name="officialContactConfirmed" value="true">
+                    <span><strong>2. Official contact independently confirmed</strong> (verified via official phone/directory callback)</span>
+                </label>
+                <label class="bv-checklist-item">
+                    <input type="checkbox" name="applicantIdentityReviewed" value="true">
+                    <span><strong>3. Applicant identity reviewed</strong> (representative role &amp; institutional credentials checked)</span>
+                </label>
+                <label class="bv-checklist-item">
+                    <input type="checkbox" name="applicantAuthorityConfirmed" value="true">
+                    <span><strong>4. Applicant authority confirmed</strong> (confirmed authorized to administer elections for this institution)</span>
+                </label>
+                <label class="bv-checklist-item">
+                    <input type="checkbox" name="documentsReviewed" value="true">
+                    <span><strong>5. Supporting authorization documents reviewed</strong> (all uploaded letters/certificates inspected)</span>
+                </label>
+            </div>
+
+            <div class="bv-grid-2">
+                <div class="bv-form-group">
+                    <label class="bv-label" for="verificationMethod">Manual Verification Method (Required for Approval)</label>
+                    <input class="bv-input" id="verificationMethod" name="verificationMethod"
+                           placeholder="e.g., Called official BCET registrar landline & verified signed Principal letter">
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label" for="reviewNotes">Internal Review Notes</label>
+                    <input class="bv-input" id="reviewNotes" name="notes" placeholder="Internal notes for audit trail">
+                </div>
+            </div>
+
+            <div class="bv-grid-2" style="margin-bottom:1rem;">
+                <div class="bv-form-group">
+                    <label class="bv-label" for="requestedInfoDetails">Missing Information Details (if requesting more info)</label>
+                    <textarea class="bv-textarea" id="requestedInfoDetails" name="requestedInfoDetails" rows="2"
+                              placeholder="Specify exactly what documents or clarifications the applicant must provide..."></textarea>
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label" for="rejectionReason">Rejection Reason (Required if rejecting)</label>
+                    <textarea class="bv-textarea" id="rejectionReason" name="rejectionReason" rows="2"
+                              placeholder="Document clear reason for rejecting this application..."></textarea>
+                </div>
+            </div>
+
+            <div class="bv-action-row">
+                <button type="submit"
+                        th:formaction="@{/super-admin/applications/{id}/under-review(id=${app.id})}"
+                        class="bv-btn bv-btn-secondary">Mark Under Review</button>
+                <button type="submit"
+                        th:formaction="@{/super-admin/applications/{id}/request-info(id=${app.id})}"
+                        class="bv-btn bv-btn-amber">Request More Info</button>
+                <button type="submit"
+                        th:formaction="@{/super-admin/applications/{id}/approve(id=${app.id})}"
+                        data-confirm="Confirm manual verification is complete? This will create the active organization and activate its primary Organization Admin."
+                        data-confirm-label="Approve &amp; Activate"
+                        class="bv-btn bv-btn-emerald">Approve &amp; Activate Organization</button>
+                <button type="submit"
+                        th:formaction="@{/super-admin/applications/{id}/reject(id=${app.id})}"
+                        data-confirm="Reject this organization application? No organization will be created."
+                        data-confirm-label="Reject Application"
+                        class="bv-btn bv-btn-danger">Reject Application</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Review & Status History -->
+    <div class="bv-card bv-card-slate">
+        <div class="bv-card-header">
+            <h2 class="bv-card-title">Verification &amp; Status Change History</h2>
+        </div>
+        <div class="bv-table-wrap">
+            <table class="bv-table">
+                <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Actor</th>
+                    <th>Transition</th>
+                    <th>Verification Method</th>
+                    <th>Checklist</th>
+                    <th>Notes</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="rev : ${app.reviews}">
+                    <td style="white-space:nowrap;font-size:0.82rem;" th:text="${#temporals.format(rev.createdAt, 'yyyy-MM-dd HH:mm')}">time</td>
+                    <td th:text="${rev.reviewerEmail}">reviewer</td>
+                    <td><span th:text="${rev.previousStatus != null ? rev.previousStatus : 'NEW'}">NEW</span> &rarr; <strong th:text="${rev.newStatus}">PENDING</strong></td>
+                    <td style="font-size:0.84rem;" th:text="${rev.verificationMethod != null ? rev.verificationMethod : '-'}">-</td>
+                    <td style="font-size:0.8rem;">
+                        <span th:if="${rev.orgIdentityVerified and rev.officialContactConfirmed and rev.applicantIdentityReviewed and rev.applicantAuthorityConfirmed and rev.documentsReviewed}"
+                              class="bv-badge bv-badge-success">5/5 Verified</span>
+                        <span th:unless="${rev.orgIdentityVerified and rev.officialContactConfirmed and rev.applicantIdentityReviewed and rev.applicantAuthorityConfirmed and rev.documentsReviewed}"
+                              class="bv-badge bv-badge-neutral">In Progress</span>
+                    </td>
+                    <td style="font-size:0.84rem;" th:text="${rev.notes}">notes</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Voter Management')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<main class="bv-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="bv-page-header">
+        <div>
+            <h1 class="bv-page-title">Voter Registry &amp; Verification</h1>
+            <p class="bv-page-subtitle">Search, filter, approve, reject, or suspend voter accounts.</p>
+        </div>
+    </div>
+
+    <div class="bv-card bv-card-slate">
+        <form th:action="@{/admin/voters}" method="get" class="bv-grid-4" style="align-items:end;margin-bottom:0;">
+            <div class="bv-form-group" style="margin-bottom:0;">
+                <label class="bv-label" for="search">Search (Name / ID / Email)</label>
+                <input class="bv-input" id="search" name="search" th:value="${search}" placeholder="e.g., BCET-CSE or Aarav">
+            </div>
+            <div class="bv-form-group" style="margin-bottom:0;">
+                <label class="bv-label" for="status">Verification Status</label>
+                <select class="bv-select" id="status" name="status">
+                    <option value="">All Statuses</option>
+                    <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}" th:selected="${s == selectedStatus}"></option>
+                </select>
+            </div>
+            <div class="bv-form-group" style="margin-bottom:0;">
+                <label class="bv-label" for="department">Department</label>
+                <select class="bv-select" id="department" name="department">
+                    <option value="">All Departments</option>
+                    <option th:each="d : ${departments}" th:value="${d}" th:text="${d}" th:selected="${d == selectedDepartment}"></option>
+                </select>
+            </div>
+            <div style="display:flex;gap:0.5rem;">
+                <button type="submit" class="bv-btn bv-btn-primary">Filter</button>
+                <a th:href="@{/admin/voters}" class="bv-btn bv-btn-outline">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="bv-card bv-card-navy-accent">
+        <div class="bv-table-wrap">
+            <table class="bv-table">
+                <thead>
+                <tr>
+                    <th>Member ID</th>
+                    <th>
+                        <a th:href="@{/admin/voters(search=${search},status=${selectedStatus},department=${selectedDepartment},sortBy='fullName',sortDir=${sortDir == 'asc' ? 'desc' : 'asc'})}">
+                            Full Name
+                        </a>
+                    </th>
+                    <th>Department &amp; Class</th>
+                    <th>
+                        <a th:href="@{/admin/voters(search=${search},status=${selectedStatus},department=${selectedDepartment},sortBy='status',sortDir=${sortDir == 'asc' ? 'desc' : 'asc'})}">
+                            Verification
+                        </a>
+                    </th>
+                    <th>Biometric</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(votersPage.content)}">
+                    <td colspan="6" class="bv-empty-cell">No voters match your search criteria.</td>
+                </tr>
+                <tr th:each="v : ${votersPage.content}">
+                    <td><strong th:text="${v.memberIdentifier}">ID</strong></td>
+                    <td>
+                        <a th:href="@{/admin/voters/{id}(id=${v.voterId})}" th:text="${v.fullName}" style="font-weight:600;">Name</a>
+                        <div style="font-size:0.8rem;color:var(--bv-muted);" th:text="${v.email}">email</div>
+                    </td>
+                    <td>
+                        <span th:text="${v.department}">CSE</span>
+                        <div style="font-size:0.8rem;color:var(--bv-muted);" th:text="${v.designation}">Class</div>
+                    </td>
+                    <td>
+                        <span class="bv-badge"
+                              th:classappend="${v.verificationStatus.name() == 'VERIFIED'} ? 'bv-badge-success' : (${v.verificationStatus.name() == 'PENDING'} ? 'bv-badge-warning' : 'bv-badge-danger')"
+                              th:text="${v.verificationStatus}">PENDING</span>
+                    </td>
+                    <td>
+                        <span class="bv-badge"
+                              th:classappend="${v.biometricStatus.name() == 'ENROLLED'} ? 'bv-badge-info' : 'bv-badge-neutral'"
+                              th:text="${v.biometricStatus}">NOT_ENROLLED</span>
+                    </td>
+                    <td style="white-space:nowrap;">
+                        <a th:href="@{/admin/voters/{id}(id=${v.voterId})}" class="bv-btn bv-btn-outline bv-btn-sm">View</a>
+                        <form th:if="${v.verificationStatus.name() == 'PENDING'}"
+                              th:action="@{/admin/voters/{id}/approve(id=${v.voterId})}" method="post" style="display:inline;">
+                            <button type="submit" class="bv-btn bv-btn-emerald bv-btn-sm">Approve</button>
+                        </form>
+                        <form th:if="${v.verificationStatus.name() == 'PENDING'}"
+                              th:action="@{/admin/voters/{id}/reject(id=${v.voterId})}" method="post" style="display:inline;"
+                              data-confirm="Reject this voter registration?">
+                            <button type="submit" class="bv-btn bv-btn-danger bv-btn-sm">Reject</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="bv-pagination" th:if="${votersPage.totalPages > 1}">
+            <span class="bv-pagination-info"
+                  th:text="'Page ' + (${votersPage.page} + 1) + ' of ' + ${votersPage.totalPages} + ' (' + ${votersPage.totalElements} + ' total)'"></span>
+            <div class="bv-pagination-actions">
+                <a th:if="${votersPage.page > 0}"
+                   th:href="@{/admin/voters(page=${votersPage.page - 1},search=${search},status=${selectedStatus},department=${selectedDepartment},sortBy=${sortBy},sortDir=${sortDir})}"
+                   class="bv-btn bv-btn-outline bv-btn-sm">Previous</a>
+                <a th:if="${!votersPage.last}"
+                   th:href="@{/admin/voters(page=${votersPage.page + 1},search=${search},status=${selectedStatus},department=${selectedDepartment},sortBy=${sortBy},sortDir=${sortDir})}"
+                   class="bv-btn bv-btn-outline bv-btn-sm">Next</a>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

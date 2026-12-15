@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Election Results')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<main class="bv-container">
+    <div class="bv-page-header">
+        <div>
+            <h1 class="bv-page-title" th:text="${results.electionTitle}">Election Results</h1>
+            <p class="bv-page-subtitle">
+                <span th:text="${results.organizationName}">Organization</span> ·
+                <span th:text="${results.category.displayName}">Category</span> ·
+                <span class="bv-badge bv-badge-info" th:text="${results.status}">PUBLISHED</span>
+            </p>
+        </div>
+        <div style="display:flex;gap:0.5rem;">
+            <a sec:authorize="hasAnyRole('SUPER_ADMIN','ELECTION_ADMIN')"
+               th:href="@{/api/v1/elections/{id}/results/export(id=${results.electionId})}"
+               class="bv-btn bv-btn-outline bv-btn-sm">Export CSV</a>
+            <a th:href="@{/results}" class="bv-btn bv-btn-outline bv-btn-sm">All Published Results</a>
+        </div>
+    </div>
+
+    <div class="bv-grid-4">
+        <div class="bv-stat-card bv-stat-navy">
+            <div class="bv-stat-label">Eligible Voters</div>
+            <div class="bv-stat-value" th:text="${results.totalEligibleVoters}">0</div>
+        </div>
+        <div class="bv-stat-card bv-stat-blue">
+            <div class="bv-stat-label">Valid Ballots Cast</div>
+            <div class="bv-stat-value" th:text="${results.totalValidBallots}">0</div>
+        </div>
+        <div class="bv-stat-card bv-stat-charcoal">
+            <div class="bv-stat-label">Participation Rate</div>
+            <div class="bv-stat-value" th:text="${results.participationPercentage} + '%'">0%</div>
+        </div>
+        <div class="bv-stat-card bv-stat-emerald">
+            <div class="bv-stat-label" th:text="${results.tie} ? 'Outcome (Tie)' : 'Winner'">Outcome</div>
+            <div style="font-size:1.15rem;font-weight:700;color:var(--bv-emerald);margin-top:0.4rem;"
+                 th:text="${#lists.isEmpty(results.winnerNames)} ? 'No Votes Cast' : ${#strings.listJoin(results.winnerNames, ', ')}">Winner</div>
+        </div>
+    </div>
+
+    <div class="bv-grid-2">
+        <div class="bv-card bv-card-blue">
+            <div class="bv-card-header">
+                <h2 class="bv-card-title">Vote Distribution (Bar)</h2>
+            </div>
+            <canvas id="resultsBarChart" height="220"></canvas>
+        </div>
+        <div class="bv-card bv-card-slate">
+            <div class="bv-card-header">
+                <h2 class="bv-card-title">Vote Share (Doughnut)</h2>
+            </div>
+            <canvas id="resultsDoughnutChart" height="220"></canvas>
+        </div>
+    </div>
+
+    <div class="bv-card bv-card-navy-accent">
+        <div class="bv-card-header">
+            <h2 class="bv-card-title">Candidate Breakdown</h2>
+        </div>
+        <div class="bv-table-wrap">
+            <table class="bv-table">
+                <thead>
+                <tr>
+                    <th>Candidate</th>
+                    <th>Member ID</th>
+                    <th>Department</th>
+                    <th>Valid Votes</th>
+                    <th>Vote %</th>
+                    <th>Outcome</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="c : ${results.candidateResults}">
+                    <td style="font-weight:600;" th:text="${c.candidateName}">Candidate</td>
+                    <td th:text="${c.memberIdentifier != null ? c.memberIdentifier : '-'}">-</td>
+                    <td th:text="${c.department != null ? c.department : '-'}">-</td>
+                    <td style="font-weight:700;" th:text="${c.voteCount}">0</td>
+                    <td th:text="${c.votePercentage} + '%'">0%</td>
+                    <td>
+                        <span th:if="${c.leadingOrWinner}" class="bv-badge bv-badge-success"
+                              th:text="${results.tie} ? 'TIED' : 'WINNER'">WINNER</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script th:src="@{/js/biovote-charts.js}"></script>
+<script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', function () {
+        const labels = /*[[${results.candidateResults.![candidateName]}]]*/ [];
+        const votes = /*[[${results.candidateResults.![voteCount]}]]*/ [];
+        window.BioVoteCharts.renderBarChart('resultsBarChart', labels, votes, 'Valid Votes');
+        window.BioVoteCharts.renderDoughnutChart('resultsDoughnutChart', labels, votes);
+    });
+</script>
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

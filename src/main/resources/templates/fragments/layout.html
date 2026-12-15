@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}">
+    <meta name="_csrf_header" th:content="${_csrf != null ? _csrf.headerName : 'X-XSRF-TOKEN'}">
+    <title th:text="${title} + ' | BioVote'">BioVote</title>
+    <link rel="icon" type="image/png" th:href="@{/images/biovote-favicon.png}">
+    <link rel="apple-touch-icon" th:href="@{/images/biovote-app-icon.png}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Newsreader:opsz,wght@6..72,600;6..72,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" th:href="@{/css/biovote.css}">
+    <script defer th:src="@{/js/biovote.js}"></script>
+</head>
+<body>
+
+<div th:fragment="navbar">
+    <header class="bv-navbar">
+        <div class="bv-navbar-inner">
+            <a class="bv-brand" th:href="@{/}" aria-label="BioVote Home">
+                <img th:src="@{/images/biovote-navbar-mark.png}" alt="BioVote" class="bv-brand-navbar-img">
+                <span>BioVote</span>
+            </a>
+
+            <button class="bv-nav-toggle" id="bvNavToggle" type="button" aria-expanded="false" aria-controls="bvNavLinks">Menu</button>
+
+            <nav class="bv-nav-links" id="bvNavLinks">
+                <a th:href="@{/}">Home</a>
+                <a th:href="@{/results}">Published Results</a>
+                <a sec:authorize="isAnonymous()" th:href="@{/register-organization}">Register Your Organization</a>
+
+                <a sec:authorize="hasRole('APPLICANT')" th:href="@{/org-applications/my}">My Applications</a>
+                <a sec:authorize="hasRole('VOTER')" th:href="@{/voter}">Voter Portal</a>
+                <a sec:authorize="hasRole('POLLING_OFFICER')" th:href="@{/booth}">Polling Station</a>
+                <a sec:authorize="hasAnyRole('ELECTION_ADMIN', 'SUPER_ADMIN')" th:href="@{/admin}">Admin Console</a>
+                <a sec:authorize="hasRole('ELECTION_ADMIN')" th:href="@{/admin/organization}">My Organization</a>
+                <a sec:authorize="hasAnyRole('ELECTION_ADMIN', 'SUPER_ADMIN')" th:href="@{/admin/voters}">Voters</a>
+                <a sec:authorize="hasAnyRole('ELECTION_ADMIN', 'SUPER_ADMIN')" th:href="@{/admin/elections}">Elections</a>
+                <a sec:authorize="hasAnyRole('ELECTION_ADMIN', 'SUPER_ADMIN')" th:href="@{/admin/audit-logs}">Audit Logs</a>
+                <a sec:authorize="hasRole('SUPER_ADMIN')" th:href="@{/super-admin}">Platform Admin</a>
+            </nav>
+
+            <div class="bv-nav-actions">
+                <span sec:authorize="isAnonymous()" class="bv-nav-auth-group">
+                    <a class="bv-nav-signin-link" th:href="@{/login}">Sign In</a>
+                    <a class="bv-btn bv-btn-emerald bv-btn-sm" th:href="@{/register}">Voter Sign Up</a>
+                </span>
+                <span sec:authorize="isAuthenticated()" class="bv-nav-auth-group">
+                    <span class="bv-nav-user-pill">
+                        <span class="bv-status-dot-verified" aria-hidden="true"></span>
+                        <span sec:authentication="name">user</span>
+                    </span>
+                    <form th:action="@{/logout}" method="post" style="margin:0;">
+                        <button type="submit" class="bv-btn bv-btn-outline-light bv-btn-sm">Sign Out</button>
+                    </form>
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <div id="bvConfirmModal" class="bv-modal-backdrop" role="dialog" aria-modal="true"
+         aria-labelledby="bvModalTitle" aria-describedby="bvModalMessage" hidden>
+        <div class="bv-modal">
+            <div class="bv-modal-header">
+                <h3 id="bvModalTitle" class="bv-modal-title">Confirm Action</h3>
+                <button type="button" id="bvModalClose" class="bv-modal-close" aria-label="Close confirmation dialog">&times;</button>
+            </div>
+            <p id="bvModalMessage" class="bv-modal-message">Please confirm you want to proceed.</p>
+            <div class="bv-modal-actions">
+                <button type="button" id="bvModalCancel" class="bv-btn bv-btn-outline bv-btn-sm">Cancel</button>
+                <button type="button" id="bvModalConfirm" class="bv-btn bv-btn-primary bv-btn-sm">Confirm</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:fragment="alerts">
+    <div th:if="${successMessage}" class="bv-alert bv-alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="bv-alert bv-alert-danger" th:text="${errorMessage}"></div>
+</div>
+
+<div th:fragment="footer" class="bv-footer" role="contentinfo">
+    <div class="bv-footer-inner">
+        <div class="bv-footer-brand">
+            <a class="bv-brand bv-brand-footer" th:href="@{/}" aria-label="BioVote Home">
+                <span class="bv-brand-logo-wrap bv-brand-logo-wrap-sm">
+                    <img th:src="@{/images/biovote-logo.png}" alt="BioVote logo" class="bv-brand-logo-img">
+                </span>
+                <strong>BioVote</strong>
+            </a>
+            <span>— Verified organizational elections and confidential ballot handling.</span>
+        </div>
+        <div>
+            Prototype Election Management Platform. Not certified for government or public elections.
+        </div>
+    </div>
+</div>
+
+<div th:fragment="homeFooter" class="bv-home-footer" role="contentinfo" aria-label="Site footer">
+    <div class="bv-home-footer-inner">
+        <div class="bv-home-footer-brand">
+            <div>
+                <div class="bv-home-footer-brand-head">
+                    <a class="bv-brand" th:href="@{/}" aria-label="BioVote Home">
+                        <span class="bv-brand-logo-wrap bv-brand-logo-wrap-sm">
+                            <img th:src="@{/images/biovote-logo.png}" alt="BioVote logo" class="bv-brand-logo-img">
+                        </span>
+                        <span>BioVote</span>
+                    </a>
+                </div>
+                <p class="bv-home-footer-brand-desc">
+                    BioVote is an election management platform designed to support verified participation,
+                    transparent election administration, and confidential ballot handling.
+                </p>
+            </div>
+        </div>
+
+        <div class="bv-home-footer-grid">
+            <div>
+                <h3 class="bv-footer-heading">Platform</h3>
+                <ul class="bv-footer-list">
+                    <li><a th:href="@{/}">Home</a></li>
+                    <li><a th:href="@{/#how-biovote-works}">How BioVote Works</a></li>
+                    <li><a th:href="@{/results}">Published Results</a></li>
+                </ul>
+            </div>
+
+            <div>
+                <h3 class="bv-footer-heading">Get Started</h3>
+                <ul class="bv-footer-list">
+                    <li><a th:href="@{/register}">Register as Voter</a></li>
+                    <li><a th:href="@{/register-organization}">Register Your Organization</a></li>
+                    <li><a th:href="@{/login}">Sign In</a></li>
+                </ul>
+            </div>
+
+            <div>
+                <h3 class="bv-footer-heading">Trust &amp; Governance</h3>
+                <ul class="bv-footer-list">
+                    <li><a th:href="@{/#security-privacy}">Privacy Information</a></li>
+                    <li class="bv-footer-info-item">
+                        <span class="bv-footer-info-label">Ballot Confidentiality</span>
+                        Anonymous ballots store no voter or user identifiers.
+                    </li>
+                    <li class="bv-footer-info-item">
+                        <span class="bv-footer-info-label">Biometric Verification</span>
+                        Provider-abstracted verification workflow.
+                    </li>
+                </ul>
+            </div>
+
+            <div>
+                <h3 class="bv-footer-heading">Information</h3>
+                <ul class="bv-footer-list">
+                    <li class="bv-footer-info-item">
+                        <span class="bv-footer-info-label">About BioVote</span>
+                        Multi-tenant organizational election management prototype.
+                    </li>
+                    <li class="bv-footer-info-item">
+                        <span class="bv-footer-info-label">Contact &amp; Support</span>
+                        Administered through verified organization coordinators.
+                    </li>
+                    <li class="bv-footer-info-item">
+                        <span class="bv-footer-info-label">Terms of Use</span>
+                        Prototype platform; not certified for government or public elections.
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="bv-home-footer-bottom">
+            <div>&copy; <span th:text="${#dates.year(#dates.createNow())}">2026</span> <strong>BioVote</strong>. All rights reserved.</div>
+            <div>Prototype Election Management Platform.</div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

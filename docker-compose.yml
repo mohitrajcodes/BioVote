@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: biovote-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-biovote}
+      POSTGRES_USER: ${DB_USERNAME:-biovote}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-biovote_dev_password}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - biovote_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-biovote} -d ${DB_NAME:-biovote}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  biovote-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: biovote-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-biovote}
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME:-biovote}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-biovote_dev_password}
+      BIOVOTE_BIOMETRIC_PROVIDER: ${BIOVOTE_BIOMETRIC_PROVIDER:-WEBAUTHN_PASSKEY}
+      BIOVOTE_WEBAUTHN_RP_ID: ${BIOVOTE_WEBAUTHN_RP_ID:-localhost}
+      BIOVOTE_WEBAUTHN_RP_NAME: ${BIOVOTE_WEBAUTHN_RP_NAME:-BioVote}
+      BIOVOTE_WEBAUTHN_ALLOWED_ORIGINS: ${BIOVOTE_WEBAUTHN_ALLOWED_ORIGINS:-http://localhost:8080,https://localhost:8080}
+      BIOVOTE_SEED_DEMO_DATA: ${BIOVOTE_SEED_DEMO_DATA:-false}
+      BIOVOTE_COOKIE_SECURE: ${BIOVOTE_COOKIE_SECURE:-false}
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+
+volumes:
+  biovote_pgdata:

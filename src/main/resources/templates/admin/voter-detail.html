@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Voter Details')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<main class="bv-container-narrow">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="bv-page-header">
+        <div>
+            <h1 class="bv-page-title" th:text="${voter.fullName}">Voter Name</h1>
+            <p class="bv-page-subtitle" th:text="${voter.organizationName} + ' · ' + ${voter.memberIdentifier}">Org · ID</p>
+        </div>
+        <a th:href="@{/admin/voters}" class="bv-btn bv-btn-outline bv-btn-sm">Back to Voters</a>
+    </div>
+
+    <div class="bv-card"
+         th:classappend="${voter.verificationStatus.name() == 'VERIFIED'} ? 'bv-card-emerald' : (${voter.verificationStatus.name() == 'PENDING'} ? 'bv-card-amber' : 'bv-card-crimson')">
+        <div class="bv-card-header">
+            <h2 class="bv-card-title">Identity &amp; Biometric Profile</h2>
+            <span class="bv-badge"
+                  th:classappend="${voter.verificationStatus.name() == 'VERIFIED'} ? 'bv-badge-success' : (${voter.verificationStatus.name() == 'PENDING'} ? 'bv-badge-warning' : 'bv-badge-danger')"
+                  th:text="${voter.verificationStatus}">STATUS</span>
+        </div>
+
+        <div class="bv-kv-grid">
+            <div class="bv-kv-tile"><span class="bv-kv-tile-label">Email</span><span class="bv-kv-tile-value" th:text="${voter.email}">email</span></div>
+            <div class="bv-kv-tile"><span class="bv-kv-tile-label">Phone</span><span class="bv-kv-tile-value" th:text="${voter.phoneNumber != null ? voter.phoneNumber : '-'}">-</span></div>
+            <div class="bv-kv-tile"><span class="bv-kv-tile-label">Department</span><span class="bv-kv-tile-value" th:text="${voter.department}">dept</span></div>
+            <div class="bv-kv-tile"><span class="bv-kv-tile-label">Designation</span><span class="bv-kv-tile-value" th:text="${voter.designation}">desig</span></div>
+            <div class="bv-kv-tile"><span class="bv-kv-tile-label">Account Status</span><span class="bv-kv-tile-value" th:text="${voter.accountStatus}">ACTIVE</span></div>
+            <div class="bv-kv-tile"><span class="bv-kv-tile-label">Biometric Status</span><span class="bv-kv-tile-value" th:text="${voter.biometricStatus}">ENROLLED</span></div>
+            <div class="bv-kv-tile"><span class="bv-kv-tile-label">Biometric Provider</span><span class="bv-kv-tile-value" th:text="${voter.biometricProvider != null ? voter.biometricProvider : '-'}">-</span></div>
+            <div class="bv-kv-tile"><span class="bv-kv-tile-label">Credential Ref</span><code th:text="${voter.biometricReference != null ? voter.biometricReference : '-'}">-</code></div>
+        </div>
+
+        <div th:if="${voter.rejectionReason != null}" class="bv-alert bv-alert-warning" style="margin-top:1rem;"
+             th:text="'Administrative Note: ' + ${voter.rejectionReason}">Note</div>
+
+        <div class="bv-action-row" style="margin-top:1.25rem;">
+            <form th:if="${voter.verificationStatus.name() == 'PENDING'}"
+                  th:action="@{/admin/voters/{id}/approve(id=${voter.voterId})}" method="post">
+                <button type="submit" class="bv-btn bv-btn-emerald">Approve Registration</button>
+            </form>
+            <form th:if="${voter.verificationStatus.name() == 'PENDING'}"
+                  th:action="@{/admin/voters/{id}/reject(id=${voter.voterId})}" method="post"
+                  class="bv-inline-form">
+                <input class="bv-input" name="reason" placeholder="Rejection reason" style="width:220px;">
+                <button type="submit" class="bv-btn bv-btn-danger">Reject</button>
+            </form>
+            <form th:if="${voter.verificationStatus.name() == 'VERIFIED'}"
+                  th:action="@{/admin/voters/{id}/suspend(id=${voter.voterId})}" method="post"
+                  class="bv-inline-form">
+                <input class="bv-input" name="reason" placeholder="Suspension reason" style="width:220px;">
+                <button type="submit" class="bv-btn bv-btn-danger">Suspend Account</button>
+            </form>
+            <form th:if="${voter.verificationStatus.name() == 'SUSPENDED'}"
+                  th:action="@{/admin/voters/{id}/reactivate(id=${voter.voterId})}" method="post">
+                <button type="submit" class="bv-btn bv-btn-emerald">Reactivate Account</button>
+            </form>
+        </div>
+
+        <div th:if="${voter.biometricStatus.name() == 'ENROLLED'}" class="bv-danger-zone">
+            <h3>Authorized Biometric Reset Procedure</h3>
+            <form th:action="@{/admin/voters/{id}/reset-biometric(id=${voter.voterId})}" method="post"
+                  class="bv-inline-form"
+                  data-confirm="Reset this voter's biometric enrollment? They will need to re-enroll before voting.">
+                <input class="bv-input" name="reason" required placeholder="Documented audit reason for biometric reset" style="flex:1;min-width:220px;">
+                <button type="submit" class="bv-btn bv-btn-danger">Reset Biometric Credential</button>
+            </form>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

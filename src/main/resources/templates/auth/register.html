@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Voter Registration')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<main class="bv-container-narrow">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="bv-auth-brand bv-auth-brand-compact">
+        <img th:src="@{/images/biovote-logo.png}" alt="BioVote — Your Vote. Your Voice." class="bv-auth-logo">
+    </div>
+
+    <div class="bv-card bv-card-blue">
+        <div class="bv-card-header">
+            <div>
+                <h2 class="bv-card-title">Voter Account Registration</h2>
+                <p class="bv-page-subtitle">New accounts remain PENDING until verified by an organization administrator.</p>
+            </div>
+        </div>
+
+        <form th:action="@{/register}" th:object="${registerForm}" method="post">
+            <div class="bv-grid-2">
+                <div class="bv-form-group">
+                    <label class="bv-label" for="fullName">Full Name</label>
+                    <input class="bv-input" id="fullName" th:field="*{fullName}" required>
+                    <div class="bv-field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></div>
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label" for="email">Institutional Email</label>
+                    <input class="bv-input" id="email" type="email" th:field="*{email}" required>
+                    <div class="bv-field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+                </div>
+            </div>
+
+            <div class="bv-grid-2">
+                <div class="bv-form-group">
+                    <label class="bv-label" for="organizationId">Organization</label>
+                    <select class="bv-select" id="organizationId" th:field="*{organizationId}" required>
+                        <option value="">-- Select Organization --</option>
+                        <option th:each="org : ${organizations}" th:value="${org.id}" th:text="${org.name}"></option>
+                    </select>
+                    <div class="bv-field-error" th:if="${#fields.hasErrors('organizationId')}" th:errors="*{organizationId}"></div>
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label" for="memberIdentifier">Student / Employee ID</label>
+                    <input class="bv-input" id="memberIdentifier" th:field="*{memberIdentifier}" placeholder="e.g., BCET-CSE-025" required>
+                    <div class="bv-field-error" th:if="${#fields.hasErrors('memberIdentifier')}" th:errors="*{memberIdentifier}"></div>
+                </div>
+            </div>
+
+            <div class="bv-grid-3">
+                <div class="bv-form-group">
+                    <label class="bv-label" for="department">Department</label>
+                    <input class="bv-input" id="department" th:field="*{department}" placeholder="e.g., CSE" required>
+                    <div class="bv-field-error" th:if="${#fields.hasErrors('department')}" th:errors="*{department}"></div>
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label" for="designation">Class / Designation</label>
+                    <input class="bv-input" id="designation" th:field="*{designation}" placeholder="e.g., B.Tech CSE-A" required>
+                    <div class="bv-field-error" th:if="${#fields.hasErrors('designation')}" th:errors="*{designation}"></div>
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label" for="phoneNumber">Contact Number (Optional)</label>
+                    <input class="bv-input" id="phoneNumber" th:field="*{phoneNumber}">
+                </div>
+            </div>
+
+            <div class="bv-grid-2">
+                <div class="bv-form-group">
+                    <label class="bv-label" for="regPassword">Password (min 8 chars)</label>
+                    <div class="bv-input-group">
+                        <input class="bv-input" id="regPassword" type="password" th:field="*{password}" required minlength="8">
+                        <button type="button" class="bv-btn bv-btn-outline bv-btn-sm" data-toggle-password="regPassword">Show</button>
+                    </div>
+                    <div class="bv-field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
+                </div>
+                <div class="bv-form-group">
+                    <label class="bv-label" for="confirmPassword">Confirm Password</label>
+                    <div class="bv-input-group">
+                        <input class="bv-input" id="confirmPassword" type="password" th:field="*{confirmPassword}" required minlength="8">
+                        <button type="button" class="bv-btn bv-btn-outline bv-btn-sm" data-toggle-password="confirmPassword">Show</button>
+                    </div>
+                    <div class="bv-field-error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"></div>
+                </div>
+            </div>
+
+            <button type="submit" class="bv-btn bv-btn-primary">Submit Registration</button>
+        </form>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>
